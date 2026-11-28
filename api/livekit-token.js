@@ -55,9 +55,14 @@ module.exports = async function handler(req, res) {
       return res.status(500).json({ error: "Voice chat is not configured yet." });
     }
 
+    const requestedName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const displayName = (requestedName || decoded.name || decoded.email || "Wreckroom member")
+      .replace(/[<>\\u0000-\\u001f]/g, "")
+      .slice(0, 30) || "Wreckroom member";
+
     const token = new AccessToken(apiKey, apiSecret, {
       identity: uid,
-      name: String(decoded.name || decoded.email || "Wreckroom member").slice(0, 40),
+      name: displayName,
       ttl: "2h"
     });
     token.addGrant({
