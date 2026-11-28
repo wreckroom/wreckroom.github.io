@@ -180,14 +180,11 @@
       const currentName = userName(uid);
       const proposed = prompt("Neuer Nutzername (1–20 Zeichen):", currentName);
       if (proposed === null) return;
+      // Admin-assigned names may contain any Unicode characters (for every account).
+      // Keep only the length/non-empty guard; normal users cannot access this admin action.
       const newName = proposed.trim();
-      const isAdminAccount = uid === ADMIN_UID;
-      const validAdminName = /^[A-Za-z0-9_ ]+$/.test(newName) && /[A-Za-z0-9]/.test(newName);
-      const validRegularName = /^[A-Za-z0-9_]+$/.test(newName) && /[A-Za-z0-9]/.test(newName);
-      if (newName.length < 1 || newName.length > 20 || !(isAdminAccount ? validAdminName : validRegularName)) {
-        alert(isAdminAccount
-          ? "Der Admin-Name muss 1–20 Zeichen haben und darf Buchstaben, Zahlen, Unterstriche und Leerzeichen enthalten."
-          : "Der Name muss 1–20 Zeichen haben und darf nur Buchstaben, Zahlen und Unterstriche enthalten.");
+      if (newName.length < 1 || newName.length > 20) {
+        alert("Der Name muss zwischen 1 und 20 Zeichen lang sein.");
         return;
       }
 
