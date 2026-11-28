@@ -182,6 +182,28 @@
     .music-empty { margin:0;color:#71829d;font-size:12px; }
     @media(max-width:420px) { .music-source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .music-volume { width:48px; } }
 
+    .center-view { display:flex;flex-direction:column;min-height:0;height:100%; }
+    .voice-view { display:none;flex:1;min-height:520px;flex-direction:column;overflow:hidden; }
+    .voice-view.active { display:flex; }
+    .chat-view[hidden] { display:none !important; }
+    .voice-main { flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px; }
+    .voice-orb { width:82px;height:82px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(112,197,255,.2),rgba(140,157,255,.18));border:1px solid rgba(112,197,255,.25);font-size:30px;box-shadow:0 0 55px rgba(112,197,255,.08); }
+    .voice-status { margin:0;color:var(--muted);font-size:13px;text-align:center; }
+    .voice-status.connected { color:var(--good); }
+    .voice-actions { display:flex;flex-wrap:wrap;justify-content:center;gap:10px; }
+    .voice-actions button { min-width:118px; }
+    .voice-actions .voice-join { color:#071321;background:linear-gradient(110deg,var(--accent),#9bb4ff);border:0; }
+    .voice-actions .voice-leave { background:rgba(255,82,105,.12);border-color:rgba(255,82,105,.3);color:#ff9aa7; }
+    .voice-participants { width:min(520px,100%);margin-top:12px; }
+    .voice-participants h3 { margin:0 0 10px;color:#c4d2e6;font-size:12px;letter-spacing:.08em;text-transform:uppercase; }
+    .voice-participant-list { display:flex;flex-direction:column;gap:8px; }
+    .voice-person { display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(8,14,25,.45);font-size:13px; }
+    .voice-person.speaking { border-color:rgba(97,221,162,.55);background:rgba(97,221,162,.07); }
+    .voice-person-dot { width:8px;height:8px;border-radius:50%;background:#60718b; }
+    .voice-person.speaking .voice-person-dot { background:var(--good);box-shadow:0 0 10px rgba(97,221,162,.45); }
+    .voice-empty { color:#71829d;font-size:12px;text-align:center;padding:12px; }
+    .voice-audio { display:none; }
+
     @media(max-width:980px) {
       .shell { grid-template-columns:170px minmax(0,1fr); }
       .right-panel { grid-column:1/-1;min-height:120px; }
@@ -193,8 +215,11 @@
       .topbar { padding:0 15px; }
       .top-actions span { display:none; }
       .shell { display:flex;flex-direction:column;padding:12px;gap:12px; }
-      .sidebar { display:none; }
+      .sidebar { display:block;padding:10px 12px; }
+      .sidebar .side-label,.sidebar .side-note { display:none; }
+      .sidebar .nav-item { display:inline-block;width:auto;margin:0 4px;padding:9px 11px;font-size:12px; }
       .chat-panel { min-height:62vh; }
+      .voice-view { min-height:62vh; }
       .chat-box { padding:14px; }
       .right-panel { min-height:100px; }
       .composer { padding:10px; }
@@ -211,11 +236,14 @@
   <main class="shell">
     <aside class="panel sidebar">
       <p class="side-label">Workspace</p>
-      <button class="nav-item active" type="button"># Community chat</button>
+      <button class="nav-item active" id="chatNavBtn" type="button"># Community chat</button>
+      <button class="nav-item" id="voiceNavBtn" type="button">◉ Voice chat</button>
       <p class="side-note">A place to talk, share ideas and catch up. Keep the conversation respectful.</p>
     </aside>
 
     <section class="panel chat-panel">
+      <div class="center-view">
+      <div class="chat-view" id="chatView">
       <div class="chat-heading">
         <h1>Community chat</h1>
         <p>Say hello to everyone in the room.</p>
@@ -230,6 +258,28 @@
         </div>
         <p class="composer-hint" id="composerHint" role="status" aria-live="polite">Be kind to each other.</p>
       </form>
+      </div>
+      <section class="voice-view" id="voiceView">
+        <div class="chat-heading">
+          <h1>Community voice</h1>
+          <p>Join the room and talk with everyone.</p>
+        </div>
+        <div class="voice-main">
+          <div class="voice-orb">◉</div>
+          <p class="voice-status" id="voiceStatus" role="status">You're not connected to voice chat.</p>
+          <div class="voice-actions">
+            <button class="voice-join" id="voiceJoinBtn" type="button">Join voice</button>
+            <button id="voiceMuteBtn" type="button" disabled>Mute mic</button>
+            <button class="voice-leave" id="voiceLeaveBtn" type="button" disabled>Leave</button>
+          </div>
+          <div class="voice-participants">
+            <h3>In this room <span id="voiceCount">0</span></h3>
+            <div class="voice-participant-list" id="voiceParticipantList"><p class="voice-empty">Nobody is here yet.</p></div>
+          </div>
+          <div class="voice-audio" id="voiceAudio"></div>
+        </div>
+      </section>
+      </div>
     </section>
 
     <aside class="panel right-panel">
@@ -308,6 +358,7 @@
   </div>
 
   <script type="module">
+    import { Room, RoomEvent, Track } from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/dist/livekit-client.esm.mjs";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import {
@@ -342,6 +393,126 @@
     let restricted = false;
     let moderationTimer = null;
     let profileEditing = false;
+    let voiceRoom = null;
+    let voiceMuted = false;
+    const VOICE_TOKEN_ENDPOINT = "https://wreckroomgithubio.vercel.app/api/livekit-token";
+    const chatNavBtn = document.getElementById("chatNavBtn");
+    const voiceNavBtn = document.getElementById("voiceNavBtn");
+    const chatView = document.getElementById("chatView");
+    const voiceView = document.getElementById("voiceView");
+    const voiceStatus = document.getElementById("voiceStatus");
+    const voiceJoinBtn = document.getElementById("voiceJoinBtn");
+    const voiceMuteBtn = document.getElementById("voiceMuteBtn");
+    const voiceLeaveBtn = document.getElementById("voiceLeaveBtn");
+    const voiceParticipantList = document.getElementById("voiceParticipantList");
+    const voiceCount = document.getElementById("voiceCount");
+    const voiceAudio = document.getElementById("voiceAudio");
+
+    function showCenterView(view) {
+      const isVoice = view === "voice";
+      chatView.hidden = isVoice;
+      voiceView.classList.toggle("active", isVoice);
+      chatNavBtn.classList.toggle("active", !isVoice);
+      voiceNavBtn.classList.toggle("active", isVoice);
+    }
+    chatNavBtn.addEventListener("click", () => showCenterView("chat"));
+    voiceNavBtn.addEventListener("click", () => showCenterView("voice"));
+
+    function updateVoiceParticipants() {
+      if (!voiceRoom) {
+        voiceCount.textContent = "0";
+        voiceParticipantList.innerHTML = '<p class="voice-empty">Nobody is here yet.</p>';
+        return;
+      }
+      const participants = [voiceRoom.localParticipant, ...voiceRoom.remoteParticipants.values()];
+      const activeIds = new Set((voiceRoom.activeSpeakers || []).map(p => p.identity));
+      voiceCount.textContent = String(participants.length);
+      voiceParticipantList.replaceChildren();
+      participants.forEach(participant => {
+        const row = document.createElement("div");
+        row.className = "voice-person" + (activeIds.has(participant.identity) ? " speaking" : "");
+        const dot = document.createElement("span"); dot.className = "voice-person-dot";
+        const label = document.createElement("span");
+        label.textContent = (participant.identity === uid ? username : (participant.name || participant.identity)) + (participant.identity === uid ? " (You)" : "");
+        row.append(dot, label);
+        voiceParticipantList.append(row);
+      });
+    }
+
+    async function joinVoiceChat() {
+      if (!auth.currentUser || voiceRoom) return;
+      voiceJoinBtn.disabled = true;
+      voiceStatus.classList.remove("connected");
+      voiceStatus.textContent = "Connecting to voice chat…";
+      try {
+        const idToken = await auth.currentUser.getIdToken();
+        const response = await fetch(VOICE_TOKEN_ENDPOINT, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + idToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ name: username })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Could not get voice access.");
+        const room = new Room({ adaptiveStream: true, dynacast: true });
+        voiceRoom = room;
+        room.on(RoomEvent.ParticipantConnected, updateVoiceParticipants);
+        room.on(RoomEvent.ParticipantDisconnected, updateVoiceParticipants);
+        room.on(RoomEvent.ActiveSpeakersChanged, updateVoiceParticipants);
+        room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+          if (track.kind === Track.Kind.Audio) voiceAudio.appendChild(track.attach());
+          updateVoiceParticipants();
+        });
+        room.on(RoomEvent.TrackUnsubscribed, (track) => {
+          track.detach().forEach(element => element.remove());
+          updateVoiceParticipants();
+        });
+        room.on(RoomEvent.Disconnected, () => {
+          voiceAudio.replaceChildren();
+          voiceRoom = null;
+          voiceMuted = false;
+          voiceJoinBtn.disabled = false;
+          voiceMuteBtn.disabled = true;
+          voiceLeaveBtn.disabled = true;
+          voiceMuteBtn.textContent = "Mute mic";
+          voiceStatus.classList.remove("connected");
+          voiceStatus.textContent = "Disconnected from voice chat.";
+          updateVoiceParticipants();
+        });
+        await room.connect(payload.url, payload.token);
+        await room.localParticipant.setMicrophoneEnabled(true);
+        voiceMuted = false;
+        voiceJoinBtn.disabled = true;
+        voiceMuteBtn.disabled = false;
+        voiceLeaveBtn.disabled = false;
+        voiceStatus.classList.add("connected");
+        voiceStatus.textContent = "Connected · your microphone is on.";
+        updateVoiceParticipants();
+      } catch (error) {
+        if (voiceRoom) { try { await voiceRoom.disconnect(); } catch (_) {} }
+        voiceRoom = null;
+        voiceJoinBtn.disabled = false;
+        voiceStatus.classList.remove("connected");
+        voiceStatus.textContent = error.message || "Could not connect to voice chat.";
+        updateVoiceParticipants();
+      }
+    }
+
+    voiceJoinBtn.addEventListener("click", joinVoiceChat);
+    voiceMuteBtn.addEventListener("click", async () => {
+      if (!voiceRoom) return;
+      try {
+        voiceMuted = !voiceMuted;
+        await voiceRoom.localParticipant.setMicrophoneEnabled(!voiceMuted);
+        voiceMuteBtn.textContent = voiceMuted ? "Unmute mic" : "Mute mic";
+        voiceStatus.textContent = voiceMuted ? "Connected · your microphone is muted." : "Connected · your microphone is on.";
+      } catch (error) {
+        voiceMuted = !voiceMuted;
+        voiceStatus.textContent = error.message || "Could not change microphone state.";
+      }
+    });
+    voiceLeaveBtn.addEventListener("click", async () => {
+      if (voiceRoom) await voiceRoom.disconnect();
+    });
 
     function applyModeration(record) {
       const banned = record?.status === "banned";
