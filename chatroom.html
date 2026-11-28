@@ -876,7 +876,6 @@
         profileName.textContent = savedName || "Member";
         if (targetUid === ADMIN_UID) profileName.classList.add("admin-name");
         else profileName.classList.remove("admin-name");
-        profileCaption.textContent = targetUid === ADMIN_UID ? "Wreckroom administrator" : "Wreckroom member";
         profileBio.textContent = typeof profile.bio === "string" && profile.bio.trim() ? profile.bio : "No bio yet.";
         renderProfileMusic(profile.music || null, savedName);
         const photo = safeImageUrl(profile.photoURL) || (targetUid === uid ? safeImageUrl(auth.currentUser?.photoURL) : "");
