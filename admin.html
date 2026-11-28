@@ -39,7 +39,7 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand"><span class="mark">W</span><span>WRECKROOM</span><span class="admin-tag">ADMIN</span></div>
+    <div class="brand"><span class="mark">W</span><span>WRECKROOM</span><span class="admin-tag" id="roleBadge">ADMIN</span></div>
     <div class="topright"><span id="adminEmail">Adminbereich</span><button id="backBtn">← Chat</button><button id="logoutBtn">Abmelden</button></div>
   </header>
   <div id="loading">Adminbereich wird geladen…</div>
@@ -51,7 +51,7 @@
       <button class="nav" data-view="users">♙ Nutzer</button>
       <button class="nav" data-view="moderation">⛨ Moderation</button>
       <button class="nav" data-view="messages">☷ Nachrichten</button>
-      <button class="nav" data-view="logins">◷ Login-Verlauf</button>
+      <button class="nav" data-view="logins" id="loginNav">◷ Login-Verlauf</button>
     </aside>
     <main>
       <section class="heading"><div><h1 id="pageTitle">Übersicht</h1><p id="pageSub">Aktueller Überblick über deine Community.</p></div><span class="pill"><span class="dot"></span> Live-Daten</span></section>
@@ -111,6 +111,10 @@
       measurementId:"G-VH2FE6GGFT"
     };
     const ADMIN_UID="OiXzubR4UFUc3maV2WATBUc1IW32";
+    const MOD_UID="ticceRWuIYY7qhnpDsOcoLmWAcE3";
+    let currentRole="";
+    const isAdmin=()=>currentRole==="admin";
+    const isMod=()=>currentRole==="mod";
     const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
     const $=id=>document.getElementById(id);
     let users={},online={},messages={},moderation={},loginHistory={},profileTags={},selectedUid=null;
@@ -132,7 +136,8 @@
         const isOnline=online[id]?.online===true;
         const state=moderationLabel(moderation[id]);
         const tag=profileTags[id] || (id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member");
-        return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions"><button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button>'+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
+        const adminActions=isAdmin()?'<button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button>':"";
+        return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions">'+adminActions+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
       });
       $("usersTable").innerHTML=table(["Nutzername","Online","Moderation","Profil-Tag","UID","Aktion"],rows);
     }
@@ -246,7 +251,8 @@
     async function saveModeration(status){
       if(!selectedUid||selectedUid===ADMIN_UID)return;
       const uid=selectedUid,reason=$("moderationReason").value.trim().slice(0,240);
-      const record={status,reason,by:ADMIN_UID,createdAt:Date.now()};
+      if(status==="banned"&&!isAdmin()){ $("moderationFeedback").textContent="Nur der Administrator darf permanent bannen."; return; }
+      const record={status,reason,by:auth.currentUser.uid,createdAt:Date.now()};
       if(status==="timeout")record.timeoutUntil=Date.now()+Number($("timeoutDuration").value)*60*1000;
       const buttons=[$("applyTimeout"),$("applyBan"),$("clearModeration")];buttons.forEach(b=>b.disabled=true);
       $("moderationFeedback").textContent="Wird gespeichert…";
@@ -319,20 +325,25 @@
     setInterval(updateCountdowns,1000);
     onAuthStateChanged(auth,async user=>{
       if(!user){location.replace("index.html");return;}
-      if(user.uid!==ADMIN_UID){$("loading").classList.add("hidden");$("denied").classList.remove("hidden");return;}
-      $("adminEmail").textContent=user.email||"Administrator";
+      if(user.uid!==ADMIN_UID&&user.uid!==MOD_UID){$("loading").classList.add("hidden");$("denied").classList.remove("hidden");return;}
+      currentRole=user.uid===ADMIN_UID?"admin":"mod";
+      $("roleBadge").textContent=isAdmin()?"ADMIN":"MOD";
+      $("loginNav").hidden=!isAdmin(); $("logins").hidden=!isAdmin(); $("applyBan").hidden=!isAdmin();
+      $("adminEmail").textContent=(user.email||"Mitglied")+" · "+(isAdmin()?"Administrator":"Moderator");
       try{
         const [u,o,m,mod,tags]=await Promise.all([get(ref(db,"usernames")),get(ref(db,"onlineUsers")),get(ref(db,"messages")),get(ref(db,"moderation")),get(ref(db,"profileTags"))]);
         users=u.val()||{};online=o.val()||{};messages=m.val()||{};moderation=mod.val()||{};profileTags=tags.val()||{};
-        try { const logs=await get(ref(db,"loginHistory"));loginHistory=logs.val()||{}; }
-        catch(error) { console.warn("Login history rules are not configured yet:",error);loginHistory={}; }
+        if(isAdmin()){
+          try { const logs=await get(ref(db,"loginHistory"));loginHistory=logs.val()||{}; }
+          catch(error) { console.warn("Login history rules are not configured yet:",error);loginHistory={}; }
+        }
         $("loading").classList.add("hidden");$("app").classList.remove("hidden");render();
         onValue(ref(db,"usernames"),s=>{users=s.val()||{};render();});
         onValue(ref(db,"onlineUsers"),s=>{online=s.val()||{};render();});
         onValue(ref(db,"messages"),s=>{messages=s.val()||{};render();});
         onValue(ref(db,"moderation"),s=>{moderation=s.val()||{};render();});
         onValue(ref(db,"profileTags"),s=>{profileTags=s.val()||{};renderUsers();});
-        onValue(ref(db,"loginHistory"),s=>{loginHistory=s.val()||{};renderLogins();},error=>{console.warn("Login history is unavailable until database rules are updated:",error);});
+        if(isAdmin()) onValue(ref(db,"loginHistory"),s=>{loginHistory=s.val()||{};renderLogins();},error=>{console.warn("Login history is unavailable until database rules are updated:",error);});
       }catch(error){$("loading").textContent="Daten konnten nicht geladen werden: "+error.message;}
     });
   </script>
