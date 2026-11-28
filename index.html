@@ -213,12 +213,9 @@
       // Keep it as-is on every later login, including short admin-assigned names.
       if (snapshot.exists()) {
         const savedUsername = String(snapshot.val()).trim();
-        if (
-          savedUsername.length >= 1 &&
-          savedUsername.length <= 20 &&
-          (isAdmin ? /^[A-Za-z0-9_]+(?: [A-Za-z0-9_]+)*$/.test(savedUsername) : /^[A-Za-z0-9_]+$/.test(savedUsername)) &&
-          /[A-Za-z0-9]/.test(savedUsername)
-        ) {
+        // Existing names may have been assigned by the admin and can contain
+        // arbitrary Unicode/special characters. Keep them unchanged on every login.
+        if (savedUsername.length >= 1 && savedUsername.length <= 20) {
           return savedUsername;
         }
       }
@@ -229,11 +226,12 @@
       while (true) {
         const minLength = isAdmin ? 1 : 5;
         const valid = username.length >= minLength && username.length <= 20 &&
-          (isAdmin ? /^[A-Za-z0-9_]+(?: [A-Za-z0-9_]+)*$/.test(username) : /^[A-Za-z0-9_]+$/.test(username)) && /[A-Za-z0-9]/.test(username) &&
-          (isAdmin || !isReservedUsername(username));
+          (isAdmin || (/^[A-Za-z0-9_]+$/.test(username) && /[A-Za-z0-9]/.test(username) && !isReservedUsername(username)));
         if (!valid) {
           const lengthRule = isAdmin ? "1–20" : "5–20";
-          username = prompt(`Choose a username (${lengthRule} characters; letters, numbers and _ only).${isAdmin ? "" : " Reserved names such as admin, dev and moderator are not allowed:"}`, username);
+          username = prompt(isAdmin
+            ? "Choose an admin username (1–20 characters; any Unicode characters are allowed):"
+            : "Choose a username (5–20 characters; letters, numbers and _ only. Reserved names such as admin, dev and moderator are not allowed):", username);
           if (username === null) {
             await auth.signOut();
             return null;
