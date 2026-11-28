@@ -182,7 +182,7 @@
       if(expired)renderModeration();
     }
     async function renameUser(uid) {
-      if (!uid) return;
+      if (!isAdmin() || !uid) return;
       const currentName = userName(uid);
       const proposed = prompt("Neuer Nutzername (1–20 Zeichen):", currentName);
       if (proposed === null) return;
@@ -222,7 +222,7 @@
     }
 
     async function changeProfileTag(id){
-      if(!id)return;
+      if(!isAdmin() || !id)return;
       const fallback=id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member";
       const current=profileTags[id] || fallback;
       const proposed=prompt("Neuer Profil-Tag (maximal 30 Zeichen). Leer lassen, um den Standard wiederherzustellen:",current);
