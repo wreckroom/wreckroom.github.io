@@ -84,6 +84,9 @@
     .admin-link.visible { display:inline-flex; }
     .message-time { color:#71829d;font-size:10px; }
     .message-text { color:#e4edf9;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere; }
+    .message.mentioned .bubble { background:rgba(255,205,74,.16);border-color:rgba(255,205,74,.58);box-shadow:0 0 22px rgba(255,205,74,.08); }
+    .message.mentioned .message-text { color:#fff1bf; }
+    .message.mentioned .message-name { color:#ffd66b !important; }
     .empty { margin:auto;color:#71829d;text-align:center;font-size:13px; }
     .composer { padding:14px;border-top:1px solid var(--line); }
     .composer-row { display:flex;align-items:center;gap:9px; }
@@ -257,7 +260,7 @@
           <input type="text" id="msgInput" maxlength="1000" placeholder="Write a message…" autocomplete="off" aria-label="Message">
           <button class="send" id="sendBtn" type="submit">Send</button>
         </div>
-        <p class="composer-hint" id="composerHint" role="status" aria-live="polite">Be kind to each other.</p>
+        <p class="composer-hint" id="composerHint" role="status" aria-live="polite">Use @Name to ping someone online.</p>
       </form>
       </div>
       <section class="voice-view" id="voiceView">
@@ -390,6 +393,10 @@
     const ADMIN_UID = "OiXzubR4UFUc3maV2WATBUc1IW32";
     let uid = null;
     let username = "Member";
+    let onlineUsersByUid = {};
+    let mentionAudioContext = null;
+    let mentionSoundReady = false;
+    let suppressInitialMentionSounds = true;
     let ready = false;
     let restricted = false;
     let moderationTimer = null;
@@ -532,8 +539,44 @@
         composerHint.innerHTML = `<div class="restriction-title">${banned ? "⛔" : "◷"} ${title}</div><div class="restriction-sub">${detail}<br>${reason}</div>`;
         if (timedOut) moderationTimer = setTimeout(() => applyModeration(null), Math.min(until - Date.now() + 250, 2147483000));
       } else {
-        composerHint.textContent = ready ? "Be kind to each other." : "Connecting…";
+        composerHint.textContent = ready ? "Use @Name to ping someone online." : "Connecting…";
       }
+    }
+
+    function findMentionedUsers(messageText) {
+      const normalizedText = String(messageText || "").toLocaleLowerCase();
+      return Object.entries(onlineUsersByUid)
+        .filter(([targetUid, person]) => targetUid !== uid && person?.online === true && typeof person.name === "string" && person.name.trim())
+        .filter(([, person]) => normalizedText.includes("@" + person.name.trim().toLocaleLowerCase()))
+        .map(([targetUid]) => targetUid);
+    }
+
+    function enableMentionSound() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      try {
+        if (!mentionAudioContext) mentionAudioContext = new AudioContextClass();
+        mentionAudioContext.resume().then(() => { mentionSoundReady = true; }).catch(() => {});
+      } catch (_) {}
+    }
+    document.addEventListener("pointerdown", enableMentionSound, { once: true });
+    document.addEventListener("keydown", enableMentionSound, { once: true });
+
+    function playMentionSound() {
+      if (!mentionSoundReady || !mentionAudioContext || mentionAudioContext.state !== "running") return;
+      const now = mentionAudioContext.currentTime;
+      const oscillator = mentionAudioContext.createOscillator();
+      const gain = mentionAudioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(880, now);
+      oscillator.frequency.setValueAtTime(1174, now + 0.11);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      oscillator.connect(gain);
+      gain.connect(mentionAudioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.29);
     }
 
     function addMessage(message, key) {
@@ -541,8 +584,10 @@
       if (empty) empty.remove();
 
       const row = document.createElement("article");
-      row.className = "message";
+      const isMentioned = Array.isArray(message.mentionUids) && uid && message.mentionUids.includes(uid);
+      row.className = "message" + (isMentioned ? " mentioned" : "");
       row.dataset.messageId = key;
+      if (isMentioned && message.uid !== uid && !suppressInitialMentionSounds) playMentionSound();
 
       const avatar = document.createElement("div");
       avatar.className = "avatar";
@@ -589,6 +634,7 @@
     }
 
     function showOnline(snapshot) {
+      onlineUsersByUid = snapshot.val() || {};
       friendList.replaceChildren();
       let count = 0;
       snapshot.forEach(childSnapshot => {
@@ -987,11 +1033,13 @@
           set(ref(db, `onlineUsers/${uid}/name`), username).catch(() => {});
         });
 
+        onValue(ref(db, "onlineUsers"), showOnline);
         onChildAdded(query(ref(db, "messages"), limitToLast(100)), snapshot => {
           const message = snapshot.val();
           if (message) addMessage(message, snapshot.key);
         });
-        onValue(ref(db, "onlineUsers"), showOnline);
+        // Ignore mention alerts from the initial history load; only alert for new messages.
+        setTimeout(() => { suppressInitialMentionSounds = false; }, 1500);
         ready = true;
         const liveSendState = await get(child(ref(db), `moderation/${uid}`));
         applyModeration(liveSendState.val());
@@ -1020,8 +1068,9 @@
         }
         const profileSnapshot = await get(ref(db, "profiles/" + uid));
         const latestProfile = profileSnapshot.val() || {};
+        const mentionUids = findMentionedUsers(text);
         await push(ref(db, "messages"), {
-          uid, name: username, photoURL: safeImageUrl(latestProfile.photoURL) || auth.currentUser?.photoURL || "",
+          uid, name: username, mentionUids, photoURL: safeImageUrl(latestProfile.photoURL) || auth.currentUser?.photoURL || "",
           gradientStart: validHexColor(latestProfile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(latestProfile.gradientEnd, DEFAULT_GRADIENT_END),
           text: text.slice(0, 1000), timestamp: serverTimestamp()
         });
