@@ -113,7 +113,7 @@
     const ADMIN_UID="OiXzubR4UFUc3maV2WATBUc1IW32";
     const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
     const $=id=>document.getElementById(id);
-    let users={},online={},messages={},moderation={},loginHistory={},selectedUid=null;
+    let users={},online={},messages={},moderation={},loginHistory={},profileTags={},selectedUid=null;
     const safe=(value,max=300)=>String(value??"").slice(0,max);
     const esc=value=>safe(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const date=value=>typeof value==="number"?new Date(value).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):"—";
@@ -131,9 +131,10 @@
       const rows=ids.filter(id=>(userName(id)+" "+id).toLowerCase().includes(term)).sort((a,b)=>userName(a).localeCompare(userName(b))).map(id=>{
         const isOnline=online[id]?.online===true;
         const state=moderationLabel(moderation[id]);
-        return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions"><button data-rename="'+esc(id)+'">Name ändern</button>'+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
+        const tag=profileTags[id] || (id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member");
+        return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions"><button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button>'+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
       });
-      $("usersTable").innerHTML=table(["Nutzername","Online","Moderation","UID","Aktion"],rows);
+      $("usersTable").innerHTML=table(["Nutzername","Online","Moderation","Profil-Tag","UID","Aktion"],rows);
     }
     function renderOnline(){
       const ids=Object.keys(online).filter(id=>online[id]?.online===true);
@@ -215,6 +216,23 @@
       }
     }
 
+    async function changeProfileTag(id){
+      if(!id)return;
+      const fallback=id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member";
+      const current=profileTags[id] || fallback;
+      const proposed=prompt("Neuer Profil-Tag (maximal 30 Zeichen). Leer lassen, um den Standard wiederherzustellen:",current);
+      if(proposed===null)return;
+      const tag=proposed.trim();
+      if(tag.length>30){alert("Der Profil-Tag darf maximal 30 Zeichen lang sein.");return;}
+      try{
+        const tagRef=ref(db,"profileTags/"+id);
+        if(tag) await set(tagRef,tag);
+        else await remove(tagRef);
+      }catch(error){
+        alert("Profil-Tag konnte nicht geändert werden: "+error.message);
+      }
+    }
+
     function openModeration(id){
       if(!id||id===ADMIN_UID)return;
       selectedUid=id;
@@ -269,6 +287,7 @@
     $("loginSearch").addEventListener("input",renderLogins);
     document.addEventListener("click",event=>{
       const rename=event.target.closest("[data-rename]");if(rename){renameUser(rename.dataset.rename);return;}
+      const tag=event.target.closest("[data-tag]");if(tag){changeProfileTag(tag.dataset.tag);return;}
       const manage=event.target.closest("[data-moderate]");if(manage){openModeration(manage.dataset.moderate);return;}
       const unban=event.target.closest("[data-unmoderate]");if(unban)clearModeration(unban.dataset.unmoderate);
     });
@@ -303,8 +322,8 @@
       if(user.uid!==ADMIN_UID){$("loading").classList.add("hidden");$("denied").classList.remove("hidden");return;}
       $("adminEmail").textContent=user.email||"Administrator";
       try{
-        const [u,o,m,mod]=await Promise.all([get(ref(db,"usernames")),get(ref(db,"onlineUsers")),get(ref(db,"messages")),get(ref(db,"moderation"))]);
-        users=u.val()||{};online=o.val()||{};messages=m.val()||{};moderation=mod.val()||{};
+        const [u,o,m,mod,tags]=await Promise.all([get(ref(db,"usernames")),get(ref(db,"onlineUsers")),get(ref(db,"messages")),get(ref(db,"moderation")),get(ref(db,"profileTags"))]);
+        users=u.val()||{};online=o.val()||{};messages=m.val()||{};moderation=mod.val()||{};profileTags=tags.val()||{};
         try { const logs=await get(ref(db,"loginHistory"));loginHistory=logs.val()||{}; }
         catch(error) { console.warn("Login history rules are not configured yet:",error);loginHistory={}; }
         $("loading").classList.add("hidden");$("app").classList.remove("hidden");render();
@@ -312,6 +331,7 @@
         onValue(ref(db,"onlineUsers"),s=>{online=s.val()||{};render();});
         onValue(ref(db,"messages"),s=>{messages=s.val()||{};render();});
         onValue(ref(db,"moderation"),s=>{moderation=s.val()||{};render();});
+        onValue(ref(db,"profileTags"),s=>{profileTags=s.val()||{};renderUsers();});
         onValue(ref(db,"loginHistory"),s=>{loginHistory=s.val()||{};renderLogins();},error=>{console.warn("Login history is unavailable until database rules are updated:",error);});
       }catch(error){$("loading").textContent="Daten konnten nicht geladen werden: "+error.message;}
     });
