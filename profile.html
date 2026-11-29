@@ -7,8 +7,7 @@
   <style>
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 0%,#1b3152 0,#0b1220 48%,#080d17 100%);color:#e8effb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    .card{width:min(680px,100%);overflow:hidden;border:1px solid #ffffff22;border-radius:22px;background:linear-gradient(180deg,#70c5ff,#9b7cff);box-shadow:0 24px 80px #0008;transform:perspective(1100px) rotateX(0deg) rotateY(0deg);transition:transform .22s ease-out;will-change:transform}
-    @media(prefers-reduced-motion:reduce){.card{transition:none}}
+    .card{width:min(680px,100%);overflow:hidden;border:1px solid #ffffff22;border-radius:22px;background:linear-gradient(180deg,#70c5ff,#9b7cff);box-shadow:0 24px 80px #0008;transform:perspective(1000px) rotateX(0deg) rotateY(0deg);transition:transform .16s ease-out;transform-style:preserve-3d;will-change:transform}
     .banner{height:190px;background:linear-gradient(120deg,#1e3d60,#343d70);background-position:center;background-size:cover}
     .head{display:flex;align-items:end;gap:18px;padding:0 28px;margin-top:-48px;position:relative}
     .avatar{width:104px;height:104px;flex:0 0 104px;display:grid;place-items:center;border:5px solid #111b2d;border-radius:25px;background:#233b5d;color:#dceeff;font-size:34px;font-weight:800;overflow:hidden}
@@ -75,21 +74,26 @@
     const uid = new URLSearchParams(location.search).get("uid");
     const el = id => document.getElementById(id);
     const profileCard = el("card");
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      let tiltFrame = 0;
-      window.addEventListener("pointermove", event => {
-        if (tiltFrame) cancelAnimationFrame(tiltFrame);
-        tiltFrame = requestAnimationFrame(() => {
-          const rect = profileCard.getBoundingClientRect();
-          const x = Math.max(-1, Math.min(1, (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)));
-          const y = Math.max(-1, Math.min(1, (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)));
-          profileCard.style.transform = `perspective(1000px) rotateX(${-y * 5}deg) rotateY(${x * 5}deg) translateY(-3px)`;
-        });
-      });
-      document.addEventListener("mouseleave", () => {
-        profileCard.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+    // Gentle mouse-follow tilt, based on the viewport so the card's own transform
+    // cannot affect the pointer calculations.
+    let tiltFrame = 0;
+    function resetProfileTilt() {
+      profileCard.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+    }
+    function updateProfileTilt(event) {
+      if (event.pointerType === "touch") return;
+      if (tiltFrame) cancelAnimationFrame(tiltFrame);
+      tiltFrame = requestAnimationFrame(() => {
+        const x = (event.clientX / Math.max(window.innerWidth, 1) - .5) * 2;
+        const y = (event.clientY / Math.max(window.innerHeight, 1) - .5) * 2;
+        const rotateY = Math.max(-1, Math.min(1, x)) * 4;
+        const rotateX = Math.max(-1, Math.min(1, y)) * -4;
+        profileCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
       });
     }
+    window.addEventListener("pointermove", updateProfileTilt, { passive: true });
+    window.addEventListener("blur", resetProfileTilt);
+    document.addEventListener("mouseleave", resetProfileTilt);
     const safeHttps = value => typeof value === "string" && /^https:\/\//i.test(value) ? value : "";
     const safeColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : "";
     function formatTime(seconds) {
