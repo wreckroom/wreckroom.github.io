@@ -152,6 +152,8 @@
     .gradient-color span { color:var(--muted);font-size:11px;font-weight:700; }
     .gradient-preview { height:34px;margin-top:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px; }
     .gradient-name { color:transparent !important;background-clip:text !important;-webkit-background-clip:text !important;-webkit-text-fill-color:transparent !important; }
+    .enter-settings-row{display:flex;align-items:center;gap:9px;margin-bottom:12px;color:#c4d2e6;font-size:12px;font-weight:700}
+    .enter-settings-row input{accent-color:#70c5ff}
     .profile-avatar { width:68px;height:68px;flex:0 0 68px;border-radius:20px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#24476b,#333d72);font-size:25px;font-weight:800; }
     .profile-avatar img { width:100%;height:100%;object-fit:cover; }
     .profile-name { margin:0;font-size:21px;overflow-wrap:anywhere; }
@@ -343,6 +345,16 @@
               <p class="profile-upload-note">Upload a custom background image for your public profile · PNG, JPG, WEBP or GIF · max. 5 MB.</p>
               <div class="gradient-controls" style="margin-top:12px"><label class="gradient-color"><input type="color" id="pageBgStart" value="#1b3152"><span>Overlay color</span></label><label class="gradient-color"><input type="color" id="pageBgEnd" value="#080d17"><span>Base color</span></label></div>
               <div class="gradient-preview" id="pageBgPreview"></div>
+            </div>
+            <div class="profile-section">
+              <label>PROFILE INTRO SCREEN</label>
+              <label class="enter-settings-row"><input type="checkbox" id="enterScreenEnabled" checked> Show enter screen before opening my profile</label>
+              <input class="profile-editor" id="enterTextInput" type="text" maxlength="40" placeholder="enter" value="enter" style="min-height:44px;resize:none">
+              <div class="gradient-controls" style="margin-top:10px">
+                <label class="gradient-color"><input type="color" id="enterTextColor" value="#ffffff"><span>Text color</span></label>
+                <label class="gradient-color"><input type="color" id="enterBackgroundColor" value="#050505"><span>Background</span></label>
+              </div>
+              <p class="profile-upload-note">Visitors click this screen to open your profile and start your profile song.</p>
             </div>
             <div class="profile-section">
               <label for="profileSlugInput">CUSTOM PROFILE LINK</label>
@@ -692,6 +704,10 @@
     const profileBio = document.getElementById("profileBio");
     const profileBioInput = document.getElementById("profileBioInput");
     const profileSlugInput = document.getElementById("profileSlugInput");
+    const enterScreenEnabledInput = document.getElementById("enterScreenEnabled");
+    const enterTextInput = document.getElementById("enterTextInput");
+    const enterTextColorInput = document.getElementById("enterTextColor");
+    const enterBackgroundColorInput = document.getElementById("enterBackgroundColor");
     function canonicalProfileName(value) {
       return String(value || "").normalize("NFKD").toLowerCase()
         .replace(/[\u0300-\u036f]/g, "")
@@ -705,7 +721,7 @@
     const profileEdit = document.getElementById("profileEdit");
     const profileSave = document.getElementById("profileSave");
     let openedProfileUid = null;
-    let currentProfileData = { bio: "", photoURL: "", bannerURL: "", backgroundURL: "", publicSlug: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
+    let currentProfileData = { bio: "", photoURL: "", bannerURL: "", backgroundURL: "", publicSlug: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17", enterScreenEnabled: true, enterText: "enter", enterTextColor: "#ffffff", enterBackgroundColor: "#050505" };
     let editingProfileData = { photoURL: "", bannerURL: "", backgroundURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
     const gradientStartInput = document.getElementById("gradientStart");
     const gradientEndInput = document.getElementById("gradientEnd");
@@ -924,7 +940,7 @@
         renderProfileMusic(profile.music || null, savedName);
         const photo = safeImageUrl(profile.photoURL) || (targetUid === uid ? safeImageUrl(auth.currentUser?.photoURL) : "");
         if (targetUid === uid) {
-          currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), publicSlug: typeof profile.publicSlug === "string" ? profile.publicSlug : "", gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END) };
+          currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), publicSlug: typeof profile.publicSlug === "string" ? profile.publicSlug : "", gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END), enterScreenEnabled: profile.enterScreenEnabled !== false, enterText: typeof profile.enterText === "string" ? profile.enterText.slice(0,40) : "enter", enterTextColor: validHexColor(profile.enterTextColor, "#ffffff"), enterBackgroundColor: validHexColor(profile.enterBackgroundColor, "#050505") };
           editingProfileData = { photoURL: photo, bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), gradientStart: currentProfileData.gradientStart, gradientEnd: currentProfileData.gradientEnd, pageBgStart: currentProfileData.pageBgStart, pageBgEnd: currentProfileData.pageBgEnd };
           editingMusicData = profile.music ? { ...profile.music } : null;
           selectedMusicSource = (profile.music?.source === "soundcloud" || profile.music?.source === "mp3") ? profile.music.source : "mp3";
@@ -934,6 +950,10 @@
           gradientStartInput.value = currentProfileData.gradientStart; gradientEndInput.value = currentProfileData.gradientEnd; updateGradientPreview();
           pageBgStartInput.value = currentProfileData.pageBgStart; pageBgEndInput.value = currentProfileData.pageBgEnd; updatePageBgPreview();
           pageBgImagePreview.style.background = currentProfileData.backgroundURL ? 'url("' + currentProfileData.backgroundURL + '") center/cover' : "linear-gradient(135deg,#1b3152,#080d17)";
+          enterScreenEnabledInput.checked = currentProfileData.enterScreenEnabled;
+          enterTextInput.value = currentProfileData.enterText;
+          enterTextColorInput.value = currentProfileData.enterTextColor;
+          enterBackgroundColorInput.value = currentProfileData.enterBackgroundColor;
         }
         profileName.style.backgroundImage = ""; profileName.classList.remove("gradient-name");
         if (targetUid !== ADMIN_UID && targetUid !== MOD_UID) applyNameGradient(profileName, profile.gradientStart, profile.gradientEnd);
@@ -989,6 +1009,10 @@
       gradientStartInput.value = validHexColor(currentProfileData.gradientStart, DEFAULT_GRADIENT_START); gradientEndInput.value = validHexColor(currentProfileData.gradientEnd, DEFAULT_GRADIENT_END); updateGradientPreview();
       pageBgStartInput.value = validHexColor(currentProfileData.pageBgStart, DEFAULT_PAGE_BG_START); pageBgEndInput.value = validHexColor(currentProfileData.pageBgEnd, DEFAULT_PAGE_BG_END); updatePageBgPreview();
       pageBgImagePreview.style.background = currentProfileData.backgroundURL ? 'url("' + currentProfileData.backgroundURL + '") center/cover' : "linear-gradient(135deg,#1b3152,#080d17)";
+      enterScreenEnabledInput.checked = currentProfileData.enterScreenEnabled !== false;
+      enterTextInput.value = currentProfileData.enterText || "enter";
+      enterTextColorInput.value = validHexColor(currentProfileData.enterTextColor, "#ffffff");
+      enterBackgroundColorInput.value = validHexColor(currentProfileData.enterBackgroundColor, "#050505");
       profileSlugInput.value = canonicalProfileName(username);
       profileBackgroundFile.value = "";
       profilePhotoFile.value = ""; profileBannerFile.value = "";
@@ -1047,7 +1071,7 @@
           const duplicate = slugSnapshot.exists() && Object.keys(slugSnapshot.val()).some(profileUid => profileUid !== uid);
           if (duplicate) { profileStatus.textContent = "This profile name is already taken. Please choose another one."; profileSave.disabled = false; return; }
         }
-        const savedProfile = { ...currentProfileData, publicSlug: rawSlug, bio, music: editingMusicData ? { ...editingMusicData } : null, photoURL: safeImageUrl(editingProfileData.photoURL), bannerURL: safeImageUrl(editingProfileData.bannerURL), gradientStart: validHexColor(gradientStartInput.value, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(gradientEndInput.value, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(pageBgStartInput.value, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(pageBgEndInput.value, DEFAULT_PAGE_BG_END), backgroundURL: safeImageUrl(editingProfileData.backgroundURL), updatedAt: Date.now() };
+        const savedProfile = { ...currentProfileData, publicSlug: rawSlug, bio, music: editingMusicData ? { ...editingMusicData } : null, photoURL: safeImageUrl(editingProfileData.photoURL), bannerURL: safeImageUrl(editingProfileData.bannerURL), gradientStart: validHexColor(gradientStartInput.value, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(gradientEndInput.value, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(pageBgStartInput.value, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(pageBgEndInput.value, DEFAULT_PAGE_BG_END), backgroundURL: safeImageUrl(editingProfileData.backgroundURL), enterScreenEnabled: enterScreenEnabledInput.checked, enterText: enterTextInput.value.trim().slice(0,40) || "enter", enterTextColor: validHexColor(enterTextColorInput.value, "#ffffff"), enterBackgroundColor: validHexColor(enterBackgroundColorInput.value, "#050505"), updatedAt: Date.now() };
         await set(ref(db, "profiles/" + uid), savedProfile);
         currentProfileData = savedProfile;
         renderProfileImages(savedProfile.photoURL || auth.currentUser.photoURL || "", savedProfile.bannerURL, username);
