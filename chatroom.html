@@ -345,6 +345,11 @@
               <div class="gradient-preview" id="pageBgPreview"></div>
             </div>
             <div class="profile-section">
+              <label for="profileSlugInput">CUSTOM PROFILE LINK</label>
+              <input class="profile-editor" id="profileSlugInput" type="text" maxlength="24" placeholder="e.g. luka" autocomplete="off">
+              <p class="profile-upload-note">Your link will look like profile.html?name=your-name. Use 3–24 letters, numbers or hyphens.</p>
+            </div>
+            <div class="profile-section">
               <label for="profileBioInput">ABOUT ME · MAX. 160 CHARACTERS</label>
               <textarea class="profile-editor" id="profileBioInput" maxlength="160" placeholder="Tell the community a little about yourself…"></textarea>
             </div>
@@ -385,7 +390,7 @@
     import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import {
       getDatabase, ref, get, child, push, set, onChildAdded, onValue,
-      onDisconnect, remove, serverTimestamp, query, limitToLast
+      onDisconnect, remove, serverTimestamp, query, limitToLast, orderByChild, equalTo
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
     const firebaseConfig = {
@@ -686,13 +691,14 @@
     const profileCaption = document.getElementById("profileCaption");
     const profileBio = document.getElementById("profileBio");
     const profileBioInput = document.getElementById("profileBioInput");
+    const profileSlugInput = document.getElementById("profileSlugInput");
     const profileBioView = document.getElementById("profileBioView");
     const profileBioEdit = document.getElementById("profileBioEdit");
     const profileStatus = document.getElementById("profileStatus");
     const profileEdit = document.getElementById("profileEdit");
     const profileSave = document.getElementById("profileSave");
     let openedProfileUid = null;
-    let currentProfileData = { bio: "", photoURL: "", bannerURL: "", backgroundURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
+    let currentProfileData = { bio: "", photoURL: "", bannerURL: "", backgroundURL: "", publicSlug: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
     let editingProfileData = { photoURL: "", bannerURL: "", backgroundURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
     const gradientStartInput = document.getElementById("gradientStart");
     const gradientEndInput = document.getElementById("gradientEnd");
@@ -911,7 +917,7 @@
         renderProfileMusic(profile.music || null, savedName);
         const photo = safeImageUrl(profile.photoURL) || (targetUid === uid ? safeImageUrl(auth.currentUser?.photoURL) : "");
         if (targetUid === uid) {
-          currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END) };
+          currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), publicSlug: typeof profile.publicSlug === "string" ? profile.publicSlug : "", gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END) };
           editingProfileData = { photoURL: photo, bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), gradientStart: currentProfileData.gradientStart, gradientEnd: currentProfileData.gradientEnd, pageBgStart: currentProfileData.pageBgStart, pageBgEnd: currentProfileData.pageBgEnd };
           editingMusicData = profile.music ? { ...profile.music } : null;
           selectedMusicSource = (profile.music?.source === "soundcloud" || profile.music?.source === "mp3") ? profile.music.source : "mp3";
@@ -935,7 +941,9 @@
     document.getElementById("profileShare").addEventListener("click", async () => {
       if (!openedProfileUid) return;
       const shareUrl = new URL("profile.html", window.location.href);
-      shareUrl.searchParams.set("uid", openedProfileUid);
+      const shareSlug = openedProfileUid === uid ? currentProfileData.publicSlug : "";
+      if (shareSlug) shareUrl.searchParams.set("name", shareSlug);
+      else shareUrl.searchParams.set("uid", openedProfileUid);
       try {
         await navigator.clipboard.writeText(shareUrl.href);
         profileStatus.textContent = "Profile link copied!";
@@ -963,6 +971,7 @@
       gradientStartInput.value = validHexColor(currentProfileData.gradientStart, DEFAULT_GRADIENT_START); gradientEndInput.value = validHexColor(currentProfileData.gradientEnd, DEFAULT_GRADIENT_END); updateGradientPreview();
       pageBgStartInput.value = validHexColor(currentProfileData.pageBgStart, DEFAULT_PAGE_BG_START); pageBgEndInput.value = validHexColor(currentProfileData.pageBgEnd, DEFAULT_PAGE_BG_END); updatePageBgPreview();
       pageBgImagePreview.style.background = currentProfileData.backgroundURL ? 'url("' + currentProfileData.backgroundURL + '") center/cover' : "linear-gradient(135deg,#1b3152,#080d17)";
+      profileSlugInput.value = currentProfileData.publicSlug || "";
       profileBackgroundFile.value = "";
       profilePhotoFile.value = ""; profileBannerFile.value = "";
       renderProfileImages(editingProfileData.photoURL, editingProfileData.bannerURL, username);
@@ -1012,7 +1021,14 @@
       profileSave.disabled = true;
       profileStatus.textContent = "Saving…";
       try {
-        const savedProfile = { ...currentProfileData, bio, music: editingMusicData ? { ...editingMusicData } : null, photoURL: safeImageUrl(editingProfileData.photoURL), bannerURL: safeImageUrl(editingProfileData.bannerURL), gradientStart: validHexColor(gradientStartInput.value, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(gradientEndInput.value, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(pageBgStartInput.value, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(pageBgEndInput.value, DEFAULT_PAGE_BG_END), backgroundURL: safeImageUrl(editingProfileData.backgroundURL), updatedAt: Date.now() };
+        const rawSlug = profileSlugInput.value.trim().toLowerCase().replace(/\s+/g, "-");
+        if (rawSlug && !/^[a-z0-9-]{3,24}$/.test(rawSlug)) { profileStatus.textContent = "Profile name must be 3–24 characters and use only letters, numbers or hyphens."; profileSave.disabled = false; return; }
+        if (rawSlug) {
+          const slugSnapshot = await get(query(ref(db, "profiles"), orderByChild("publicSlug"), equalTo(rawSlug)));
+          const duplicate = slugSnapshot.exists() && Object.keys(slugSnapshot.val()).some(profileUid => profileUid !== uid);
+          if (duplicate) { profileStatus.textContent = "This profile name is already taken. Please choose another one."; profileSave.disabled = false; return; }
+        }
+        const savedProfile = { ...currentProfileData, publicSlug: rawSlug, bio, music: editingMusicData ? { ...editingMusicData } : null, photoURL: safeImageUrl(editingProfileData.photoURL), bannerURL: safeImageUrl(editingProfileData.bannerURL), gradientStart: validHexColor(gradientStartInput.value, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(gradientEndInput.value, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(pageBgStartInput.value, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(pageBgEndInput.value, DEFAULT_PAGE_BG_END), backgroundURL: safeImageUrl(editingProfileData.backgroundURL), updatedAt: Date.now() };
         await set(ref(db, "profiles/" + uid), savedProfile);
         currentProfileData = savedProfile;
         renderProfileImages(savedProfile.photoURL || auth.currentUser.photoURL || "", savedProfile.bannerURL, username);
