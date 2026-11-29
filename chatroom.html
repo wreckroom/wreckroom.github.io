@@ -1109,6 +1109,11 @@
         window.location.replace("index.html");
         return;
       }
+      if (user.providerData.some(item => item.providerId === "password") && !user.emailVerified) {
+        await signOut(auth);
+        window.location.replace("index.html");
+        return;
+      }
       try {
         uid = user.uid;
         const usernameSnapshot = await get(child(ref(db), `usernames/${uid}`));
