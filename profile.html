@@ -155,7 +155,7 @@
         progress.style.setProperty("--progress", (totalSeconds ? Math.min(100, seconds / totalSeconds * 100) : 0) + "%");
       };
       if (music.source === "mp3") {
-        audio = new Audio(musicUrl); audio.preload = "auto"; audio.volume = .8;
+        audio = new Audio(musicUrl); audio.preload = "auto"; audio.volume = .8; audio.loop = true;
         volume.addEventListener("input", () => { audio.volume = Number(volume.value); });
         audio.addEventListener("play", () => setPlaying(true));
         audio.addEventListener("pause", () => setPlaying(false));
@@ -174,13 +174,14 @@
           widget = window.SC.Widget(frame);
           widget.bind(window.SC.Widget.Events.READY, () => {
             widget.setVolume(80);
+            widget.setLoop(true);
             volume.addEventListener("input", () => widget.setVolume(Math.round(Number(volume.value) * 100)));
             widget.getDuration(ms => { totalSeconds = (ms || 0) / 1000; duration.textContent = formatTime(totalSeconds); });
             widget.play();
           });
           widget.bind(window.SC.Widget.Events.PLAY, () => setPlaying(true));
           widget.bind(window.SC.Widget.Events.PAUSE, () => setPlaying(false));
-          widget.bind(window.SC.Widget.Events.FINISH, () => { setPlaying(false); updateProgress(0, totalSeconds); });
+          widget.bind(window.SC.Widget.Events.FINISH, () => { widget.seekTo(0); widget.play(); updateProgress(0, totalSeconds); setPlaying(true); });
           widget.bind(window.SC.Widget.Events.PLAY_PROGRESS, event => updateProgress((event.currentPosition || 0) / 1000, (event.duration || totalSeconds * 1000) / 1000));
           play.addEventListener("click", () => { if (!widget) return; widget.isPaused(paused => paused ? widget.play() : widget.pause()); });
           progress.addEventListener("input", () => { if (widget && totalSeconds) widget.seekTo(Number(progress.value) / 1000 * totalSeconds * 1000); });
