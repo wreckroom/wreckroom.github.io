@@ -245,9 +245,9 @@
         const profile=profileSnap.val()||{};
         const existing=Array.isArray(profile.customLinks)?profile.customLinks:[];
         const initial=existing.map(link=>safe(link.label,30)+" | "+safe(link.url,300)).join("\n");
-        const proposed=prompt("Custom Links bearbeiten (max. 5 Zeilen)\\nFormat pro Zeile: Name | https://example.com\\nLeer lassen, um alle Links zu entfernen:",initial);
+        const proposed=prompt("Custom Links bearbeiten (max. 5 Zeilen)\nFormat pro Zeile: Name | https://example.com\nLeer lassen, um alle Links zu entfernen:",initial);
         if(proposed===null)return;
-        const lines=proposed.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+        const lines=proposed.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
         if(lines.length>5){alert("Maximal 5 Custom Links erlaubt.");return;}
         const links=[];
         for(const line of lines){
