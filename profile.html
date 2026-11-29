@@ -33,6 +33,9 @@
     .player-progress{width:100%;height:4px;margin:0;appearance:none;border-radius:99px;background:linear-gradient(to right,#8abaff 0%,#8abaff var(--progress,0%),rgba(255,255,255,.2) var(--progress,0%),rgba(255,255,255,.2) 100%);cursor:pointer;outline:none}
     .player-progress::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}
     .player-progress::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:#fff}
+    .player-volume-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:1px;color:#aabbd2}
+    .player-volume-icon{font-size:10px;font-weight:800;letter-spacing:.08em}
+    .player-volume{width:112px;height:4px;accent-color:#8abaff;cursor:pointer}
     .sc-hidden-frame{position:fixed;left:-10000px;top:-10000px;width:1px;height:1px;opacity:0;pointer-events:none}
     .empty{color:#91a5c2;margin:0}
     .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#71829d;font-size:11px}
@@ -91,7 +94,11 @@
       const progress = document.createElement("input"); progress.className = "player-progress"; progress.type = "range"; progress.min = "0"; progress.max = "1000"; progress.value = "0"; progress.setAttribute("aria-label", "Track progress");
       const duration = document.createElement("span"); duration.className = "player-time"; duration.textContent = "0:00";
       timeline.append(current, progress, duration); controls.append(play);
-      player.append(title, artist, controls, timeline); el("music").append(player);
+      const volumeRow = document.createElement("div"); volumeRow.className = "player-volume-row";
+      const volumeLabel = document.createElement("span"); volumeLabel.className = "player-volume-icon"; volumeLabel.textContent = "VOL";
+      const volume = document.createElement("input"); volume.type = "range"; volume.className = "player-volume"; volume.min = "0"; volume.max = "1"; volume.step = ".01"; volume.value = ".8"; volume.setAttribute("aria-label", "Music volume");
+      volumeRow.append(volumeLabel, volume);
+      player.append(title, artist, controls, timeline, volumeRow); el("music").append(player);
       let isPlaying = false, totalSeconds = 0, audio = null, widget = null;
       const setPlaying = value => { isPlaying = value; play.innerHTML = value ? pauseSvg : playSvg; play.setAttribute("aria-label", value ? "Pause" : "Play"); };
       const updateProgress = (seconds, total) => {
@@ -103,6 +110,7 @@
       };
       if (music.source === "mp3") {
         audio = new Audio(musicUrl); audio.preload = "auto"; audio.volume = .8;
+        volume.addEventListener("input", () => { audio.volume = Number(volume.value); });
         audio.addEventListener("play", () => setPlaying(true));
         audio.addEventListener("pause", () => setPlaying(false));
         audio.addEventListener("loadedmetadata", () => updateProgress(audio.currentTime, audio.duration));
@@ -120,6 +128,7 @@
           widget = window.SC.Widget(frame);
           widget.bind(window.SC.Widget.Events.READY, () => {
             widget.setVolume(80);
+            volume.addEventListener("input", () => widget.setVolume(Math.round(Number(volume.value) * 100)));
             widget.getDuration(ms => { totalSeconds = (ms || 0) / 1000; duration.textContent = formatTime(totalSeconds); });
             widget.play();
           });
@@ -171,9 +180,6 @@
         const music = profile.music;
         el("music").replaceChildren();
         if (music && typeof music === "object" && (music.title || music.artist || music.url)) {
-          const title = document.createElement("div"); title.className = "track"; title.textContent = music.title || "Untitled track";
-          const artist = document.createElement("div"); artist.className = "artist"; artist.textContent = music.artist || "Unknown artist";
-          el("music").append(title, artist);
           const musicUrl = safeHttps(music.url);
           if ((music.source === "mp3" || music.source === "soundcloud") && musicUrl) {
             createMusicPlayer(music, musicUrl);
