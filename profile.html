@@ -156,7 +156,9 @@
       };
       if (music.source === "mp3") {
         audio = new Audio(musicUrl); audio.preload = "auto"; audio.volume = .8; audio.loop = true;
-        volume.addEventListener("input", () => { audio.volume = Number(volume.value); });
+        const applyAudioVolume = () => { if (audio) audio.volume = Math.max(0, Math.min(1, Number(volume.value))); };
+        volume.addEventListener("input", applyAudioVolume);
+        volume.addEventListener("change", applyAudioVolume);
         audio.addEventListener("play", () => setPlaying(true));
         audio.addEventListener("pause", () => setPlaying(false));
         audio.addEventListener("loadedmetadata", () => updateProgress(audio.currentTime, audio.duration));
@@ -173,9 +175,11 @@
           if (!window.SC || !window.SC.Widget) return;
           widget = window.SC.Widget(frame);
           widget.bind(window.SC.Widget.Events.READY, () => {
-            widget.setVolume(80);
             widget.setLoop(true);
-            volume.addEventListener("input", () => widget.setVolume(Math.round(Number(volume.value) * 100)));
+            const applyWidgetVolume = () => widget.setVolume(Math.round(Math.max(0, Math.min(1, Number(volume.value))) * 100));
+            applyWidgetVolume();
+            volume.addEventListener("input", applyWidgetVolume);
+            volume.addEventListener("change", applyWidgetVolume);
             widget.getDuration(ms => { totalSeconds = (ms || 0) / 1000; duration.textContent = formatTime(totalSeconds); });
             widget.play();
           });
