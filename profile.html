@@ -167,7 +167,7 @@
         audio.play().catch(() => {});
       } else {
         const frame = document.createElement("iframe"); frame.className = "sc-hidden-frame"; frame.title = "SoundCloud audio player"; frame.allow = "autoplay";
-        frame.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(musicUrl) + "&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false&show_teaser=false";
+        frame.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(musicUrl) + "&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false&show_teaser=false";
         document.body.append(frame);
         const initWidget = () => {
           if (!window.SC || !window.SC.Widget) return;
@@ -194,6 +194,9 @@
       }
     }
     const fallback = message => {
+      document.body.classList.remove("awaiting-enter");
+      enterScreen.remove();
+      el("card").style.visibility = "visible";
       el("card").innerHTML = '<div class="error"></div><div class="footer" style="padding:0 28px 24px"><span>Wreckroom public profile</span><a href="index.html">Open Wreckroom</a></div>';
       el("card").querySelector(".error").textContent = message;
     };
