@@ -41,7 +41,7 @@
     .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#71829d;font-size:11px}
     a{color:#8abaff;text-decoration:none}a:hover{text-decoration:underline}
     .error{text-align:center;padding:55px 28px;color:#b8c7dc}
-    .enter-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#050505;transition:opacity .45s ease,visibility .45s ease}
+    .enter-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#050505;transition:opacity .45s ease,visibility .45s ease;cursor:pointer}
     .enter-screen.leaving{opacity:0;visibility:hidden;pointer-events:none}
     .enter-button{border:0;background:transparent;color:#fff;font:500 30px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;padding:22px 34px}
     .enter-button:disabled{opacity:.45;cursor:wait}
@@ -98,7 +98,7 @@
       }
       window.setTimeout(() => enterScreen.remove(), 500);
     }
-    enterButton.addEventListener("click", enterProfile);
+    enterScreen.addEventListener("click", enterProfile);
     // Gentle mouse-follow tilt, based on the viewport so the card's own transform
     // cannot affect the pointer calculations.
     let tiltFrame = 0;
