@@ -391,6 +391,7 @@
     const friendList = document.getElementById("friendList");
     const composerHint = document.getElementById("composerHint");
     const ADMIN_UID = "OiXzubR4UFUc3maV2WATBUc1IW32";
+    const MOD_UID = "ticceRWuIYY7qhnpDsOcoLmWAcE3";
     let uid = null;
     let username = "Member";
     let onlineUsersByUid = {};
@@ -1002,13 +1003,16 @@
         applyModeration(moderationSnapshot.val());
         const currentUserLabel = document.getElementById("currentUser");
         currentUserLabel.textContent = username;
-        if (uid === ADMIN_UID) {
-          currentUserLabel.classList.add("admin-name");
-          currentUserLabel.style.setProperty("color", "#ff4057", "important");
-          currentUserLabel.style.setProperty("font-weight", "900", "important");
+        if (uid === ADMIN_UID || uid === MOD_UID) {
+          const isAdmin = uid === ADMIN_UID;
+          if (isAdmin) {
+            currentUserLabel.classList.add("admin-name");
+            currentUserLabel.style.setProperty("color", "#ff4057", "important");
+            currentUserLabel.style.setProperty("font-weight", "900", "important");
+          }
           const badge = document.createElement("span");
           badge.className = "admin-badge";
-          badge.textContent = "ADMIN";
+          badge.textContent = isAdmin ? "ADMIN" : "MOD";
           currentUserLabel.appendChild(badge);
           document.getElementById("adminLink").classList.add("visible");
         }
@@ -1024,12 +1028,12 @@
           if (!snapshot.exists()) return;
           username = String(snapshot.val()).slice(0, 30) || "Member";
           currentUserLabel.textContent = username;
-          if (uid === ADMIN_UID) {
-            currentUserLabel.classList.add("admin-name");
+          if (uid === ADMIN_UID || uid === MOD_UID) {
             const badge = document.createElement("span");
             badge.className = "admin-badge";
-            badge.textContent = "ADMIN";
+            badge.textContent = uid === ADMIN_UID ? "ADMIN" : "MOD";
             currentUserLabel.appendChild(badge);
+            document.getElementById("adminLink").classList.add("visible");
           }
           set(ref(db, `onlineUsers/${uid}/name`), username).catch(() => {});
         });
