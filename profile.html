@@ -59,7 +59,7 @@
   </main>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+    import { getDatabase, ref, get, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
     const firebaseConfig = {
       apiKey: "AIzaSyAX0ApIVdwwav3rOyXHfJPuAfc-_ix4uFQ",
       authDomain: "chatromm-88269.firebaseapp.com",
@@ -71,7 +71,8 @@
       measurementId: "G-VH2FE6GGFT"
     };
     const db = getDatabase(initializeApp(firebaseConfig));
-    const uid = new URLSearchParams(location.search).get("uid");
+    let uid = new URLSearchParams(location.search).get("uid");
+    const publicName = new URLSearchParams(location.search).get("name");
     const el = id => document.getElementById(id);
     const profileCard = el("card");
     // Gentle mouse-follow tilt, based on the viewport so the card's own transform
@@ -172,10 +173,19 @@
       el("card").innerHTML = '<div class="error"></div><div class="footer" style="padding:0 28px 24px"><span>Wreckroom public profile</span><a href="index.html">Open Wreckroom</a></div>';
       el("card").querySelector(".error").textContent = message;
     };
-    if (!uid || uid.length > 128 || /[.#$\[\]\/]/.test(uid)) {
-      fallback("This profile link is invalid.");
-    } else {
-      try {
+    try {
+      if (!uid && publicName) {
+        const normalizedName = publicName.trim().toLowerCase();
+        if (!/^[a-z0-9-]{3,24}$/.test(normalizedName)) throw new Error("This profile link is invalid.");
+        const matchSnap = await get(query(ref(db, "profiles"), orderByChild("publicSlug"), equalTo(normalizedName)));
+        if (!matchSnap.exists()) throw new Error("This profile could not be found.");
+        const matches = Object.keys(matchSnap.val());
+        if (matches.length !== 1) throw new Error("This profile link is ambiguous.");
+        uid = matches[0];
+      }
+      if (!uid || uid.length > 128 || /[.#$\[\]\/]/.test(uid)) {
+        fallback("This profile link is invalid.");
+      } else {
         const [profileSnap, nameSnap, tagSnap] = await Promise.all([
           get(ref(db, "profiles/" + uid)),
           get(ref(db, "usernames/" + uid)),
@@ -213,8 +223,8 @@
             createMusicPlayer(music, musicUrl);
           } else if (musicUrl) { const link = document.createElement("p"); const a = document.createElement("a"); a.href = musicUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open track"; link.append(a); el("music").append(link); }
         } else { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "No profile music selected."; el("music").append(empty); }
-      } catch (error) { fallback(error.message || "Could not load this profile."); }
-    }
+      }
+    } catch (error) { fallback(error.message || "Could not load this profile."); }
   </script>
 </body>
 </html>
