@@ -220,6 +220,13 @@
         ]);
         if (!profileSnap.exists() && !nameSnap.exists()) throw new Error("This profile could not be found.");
         const profile = profileSnap.val() || {};
+        if (new URLSearchParams(location.search).has("uid") && typeof profile.publicSlug === "string" && /^[a-z0-9-]{1,24}$/.test(profile.publicSlug.trim().toLowerCase())) {
+          const canonicalUrl = new URL(location.href);
+          canonicalUrl.search = "";
+          canonicalUrl.searchParams.set("name", profile.publicSlug.trim().toLowerCase());
+          location.replace(canonicalUrl.href);
+          throw new Error("Redirecting to custom profile link...");
+        }
         const gradientStart = safeColor(profile.gradientStart) || "#70c5ff";
         const gradientEnd = safeColor(profile.gradientEnd) || "#9b7cff";
         const pageBgStart = safeColor(profile.pageBgStart) || "#1b3152";
