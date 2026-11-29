@@ -912,7 +912,7 @@
         const photo = safeImageUrl(profile.photoURL) || (targetUid === uid ? safeImageUrl(auth.currentUser?.photoURL) : "");
         if (targetUid === uid) {
           currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END) };
-          editingProfileData = { photoURL: photo, bannerURL: profile.bannerURL || "", gradientStart: currentProfileData.gradientStart, gradientEnd: currentProfileData.gradientEnd };
+          editingProfileData = { photoURL: photo, bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), gradientStart: currentProfileData.gradientStart, gradientEnd: currentProfileData.gradientEnd, pageBgStart: currentProfileData.pageBgStart, pageBgEnd: currentProfileData.pageBgEnd };
           editingMusicData = profile.music ? { ...profile.music } : null;
           selectedMusicSource = (profile.music?.source === "soundcloud" || profile.music?.source === "mp3") ? profile.music.source : "mp3";
           if (profile.music && !["mp3", "soundcloud"].includes(profile.music.source)) editingMusicData = null;
