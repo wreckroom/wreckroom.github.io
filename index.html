@@ -149,6 +149,8 @@
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import { getDatabase, ref, get, set, push, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
+    const ADMIN_UID = "OiXzubR4UFUc3maV2WATBUc1IW32";
+
     const firebaseConfig = {
       apiKey: "AIzaSyAX0ApIVdwwav3rOyXHfJPuAfc-_ix4uFQ",
       authDomain: "chatromm-88269.firebaseapp.com",
@@ -307,7 +309,7 @@
           ? await createUserWithEmailAndPassword(auth, email, password)
           : await signInWithEmailAndPassword(auth, email, password);
 
-        if (credential.user.providerData.some(item => item.providerId === "password") && !credential.user.emailVerified) {
+        if (credential.user.uid !== ADMIN_UID && credential.user.providerData.some(item => item.providerId === "password") && !credential.user.emailVerified) {
           try {
             await sendEmailVerification(credential.user);
           } finally {
