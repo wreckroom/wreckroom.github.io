@@ -73,6 +73,7 @@
     };
     const db = getDatabase(initializeApp(firebaseConfig));
     const uid = new URLSearchParams(location.search).get("uid");
+    const el = id => document.getElementById(id);
     const profileCard = el("card");
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       profileCard.addEventListener("pointermove", event => {
@@ -83,7 +84,6 @@
       });
       profileCard.addEventListener("pointerleave", () => { profileCard.style.transform = "perspective(1100px) rotateX(0deg) rotateY(0deg)"; });
     }
-    const el = id => document.getElementById(id);
     const safeHttps = value => typeof value === "string" && /^https:\/\//i.test(value) ? value : "";
     const safeColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : "";
     function formatTime(seconds) {
