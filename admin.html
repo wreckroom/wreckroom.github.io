@@ -321,7 +321,8 @@
     $("loginSearch").addEventListener("input",renderLogins);
     document.addEventListener("click",event=>{
       const rename=event.target.closest("[data-rename]");if(rename){renameUser(rename.dataset.rename);return;}
-      const tag=event.target.closest("[data-tag]");if(tag){changeProfileTag(tag.dataset.tag);return;}\n      const links=event.target.closest("[data-links]");if(links){changeCustomLinks(links.dataset.links);return;}
+      const tag=event.target.closest("[data-tag]");if(tag){changeProfileTag(tag.dataset.tag);return;}
+      const links=event.target.closest("[data-links]");if(links){changeCustomLinks(links.dataset.links);return;}
       const manage=event.target.closest("[data-moderate]");if(manage){openModeration(manage.dataset.moderate);return;}
       const unban=event.target.closest("[data-unmoderate]");if(unban)clearModeration(unban.dataset.unmoderate);
     });
