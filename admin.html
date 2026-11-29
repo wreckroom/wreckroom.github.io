@@ -136,7 +136,7 @@
         const isOnline=online[id]?.online===true;
         const state=moderationLabel(moderation[id]);
         const tag=profileTags[id] || (id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member");
-        const adminActions=isAdmin()?'<button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button><button data-links="'+esc(id)+'">Custom Links</button><button data-slug="'+esc(id)+'">Profil-Link</button>':"";
+        const adminActions=isAdmin()?'<button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button><button data-slug="'+esc(id)+'">Profil-Link</button>':"";
         return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions">'+adminActions+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
       });
       $("usersTable").innerHTML=table(["Nutzername","Online","Moderation","Profil-Tag","UID","Aktion"],rows);
@@ -247,7 +247,7 @@
         const proposed=prompt("Öffentlichen Profil-Link festlegen. Nur a-z, 0-9 und Bindestriche; 3–24 Zeichen. Leer lassen zum Entfernen:",current);
         if(proposed===null)return;
         const slug=proposed.trim().toLowerCase();
-        if(slug&&!/^[a-z0-9-]{3,24}$/.test(slug)){alert("Der Profilname muss 3–24 Zeichen haben und darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.");return;}
+        if(slug&&!/^[a-z0-9-]{1,24}$/.test(slug)){alert("Der Profilname darf 1–24 Zeichen haben und nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.");return;}
         if(slug){
           const matches=await get(query(ref(db,"profiles"),orderByChild("publicSlug"),equalTo(slug)));
           const duplicate=matches.exists()&&Object.keys(matches.val()).some(otherUid=>otherUid!==id);
