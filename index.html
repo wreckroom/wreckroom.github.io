@@ -144,7 +144,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import {
       getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence,
-      createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification,
       GoogleAuthProvider, signInWithPopup
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import { getDatabase, ref, get, set, push, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
@@ -306,7 +306,20 @@
         const credential = creating
           ? await createUserWithEmailAndPassword(auth, email, password)
           : await signInWithEmailAndPassword(auth, email, password);
-        await finishSignIn(credential.user, creating ? "E-Mail (Registrierung)" : "E-Mail");
+
+        if (credential.user.providerData.some(item => item.providerId === "password") && !credential.user.emailVerified) {
+          try {
+            await sendEmailVerification(credential.user);
+          } finally {
+            await signOut(auth);
+          }
+          status.textContent = creating
+            ? "Account created! We sent a verification link to your email. Please verify your address, then sign in."
+            : "Your email address is not verified yet. We sent you a new verification link. Please check your inbox and spam folder, then sign in again.";
+          return;
+        }
+
+        await finishSignIn(credential.user, creating ? "Email (registration)" : "Email");
       });
     });
 
