@@ -72,7 +72,7 @@
       </section>
       <section class="view" id="moderation">
         <div class="notice"><strong>Moderation:</strong> Manage timeouts and permanent bans in one place. Changes are applied live in the chat and additionally enforced by the database rules.</div>
-        <div class="panel content"><div class="content-head"><h2>Active Restrictions</h2><span class="muted" id="moderationCaption">0 aktiv</span></div><div id="moderationTable" class="tablewrap"></div></div>
+        <div class="panel content"><div class="content-head"><h2>Active Restrictions</h2><span class="muted" id="moderationCaption">0 active</span></div><div id="moderationTable" class="tablewrap"></div></div>
       </section>
       <section class="view" id="logins">
         <div class="notice"><strong>Login- und IP-Übersicht:</strong> Zeigt die beim Login vom Browser ermittelte öffentliche IP-Adresse. Diese Angabe ist nicht manipulationssicher und kann sich z. B. durch VPNs oder Mobilfunk ändern. IP-Adressen sind personenbezogene Daten; informiere Nutzer transparent über Zweck und Speicherdauer.</div>
@@ -137,7 +137,7 @@
         const state=moderationLabel(moderation[id]);
         const tag=profileTags[id] || (id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member");
         const adminActions=isAdmin()?'<button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button><button data-slug="'+esc(id)+'">Profil-Link</button>':"";
-        return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions">'+adminActions+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
+        return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions">'+adminActions+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Manage</button>')+'</div></td></tr>';
       });
       $("usersTable").innerHTML=table(["Nutzername","Online","Moderation","Profil-Tag","UID","Aktion"],rows);
     }
@@ -162,7 +162,7 @@
       if(!entries.length){$("moderationTable").innerHTML='<div class="empty">✨ No active timeouts or bans.</div>';return;}
       $("moderationTable").innerHTML='<div class="mod-list">'+entries.map(([id,m])=>{
         const banned=m.status==="banned",expires=banned?"Permanently banned":"Expires: "+esc(date(m.timeoutUntil));
-        return '<article class="mod-card"><div class="mod-icon '+(banned?'banned':'timeout')+'">'+(banned?'⊘':'◷')+'</div><div class="mod-main"><div class="mod-title">'+esc(userName(id))+'</div><div class="mod-sub">'+esc(m.reason||"No reason provided")+' · '+expires+'</div></div><span class="status-tag '+(banned?'banned':'timeout')+'">'+(banned?'BANNED':'TIMEOUT')+'</span>'+(banned?'':'<span class="timer-chip" data-countdown="'+Number(m.timeoutUntil)+'">◷ Berechne…</span>')+'<div class="mod-actions"><button data-moderate="'+esc(id)+'">Verwalten</button><button data-unmoderate="'+esc(id)+'">Aufheben</button></div></article>';
+        return '<article class="mod-card"><div class="mod-icon '+(banned?'banned':'timeout')+'">'+(banned?'⊘':'◷')+'</div><div class="mod-main"><div class="mod-title">'+esc(userName(id))+'</div><div class="mod-sub">'+esc(m.reason||"No reason provided")+' · '+expires+'</div></div><span class="status-tag '+(banned?'banned':'timeout')+'">'+(banned?'BANNED':'TIMEOUT')+'</span>'+(banned?'':'<span class="timer-chip" data-countdown="'+Number(m.timeoutUntil)+'">◷ Calculating…</span>')+'<div class="mod-actions"><button data-moderate="'+esc(id)+'">Verwalten</button><button data-unmoderate="'+esc(id)+'">Lift</button></div></article>';
       }).join("")+'</div>';
       updateCountdowns();
     }
