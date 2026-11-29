@@ -376,6 +376,7 @@
     setInterval(updateCountdowns,1000);
     onAuthStateChanged(auth,async user=>{
       if(!user){location.replace("index.html");return;}
+      if(user.providerData.some(item=>item.providerId==="password")&&!user.emailVerified){await signOut(auth);location.replace("index.html");return;}
       if(user.uid!==ADMIN_UID&&user.uid!==MOD_UID){$("loading").classList.add("hidden");$("denied").classList.remove("hidden");return;}
       currentRole=user.uid===ADMIN_UID?"admin":"mod";
       $("roleBadge").textContent=isAdmin()?"ADMIN":"MOD";
