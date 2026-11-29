@@ -244,7 +244,7 @@
         const snapshot=await get(ref(db,"profiles/"+id));
         const profile=snapshot.val()||{};
         const current=typeof profile.publicSlug==="string"?profile.publicSlug:"";
-        const proposed=prompt("Öffentlichen Profil-Link festlegen. Nur a-z, 0-9 und Bindestriche; 3–24 Zeichen. Leer lassen zum Entfernen:",current);
+        const proposed=prompt("Öffentlichen Profil-Link festlegen. Nur a-z, 0-9 und Bindestriche; 1–24 Zeichen. Leer lassen zum Entfernen:",current);
         if(proposed===null)return;
         const slug=proposed.trim().toLowerCase();
         if(slug&&!/^[a-z0-9-]{1,24}$/.test(slug)){alert("Der Profilname darf 1–24 Zeichen haben und nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.");return;}
