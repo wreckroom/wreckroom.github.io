@@ -338,9 +338,11 @@
             </div>
             <div class="profile-section">
               <label>PROFILE PAGE BACKGROUND</label>
-              <div class="gradient-controls"><label class="gradient-color"><input type="color" id="pageBgStart" value="#1b3152"><span>Top color</span></label><label class="gradient-color"><input type="color" id="pageBgEnd" value="#080d17"><span>Bottom color</span></label></div>
+              <div class="profile-upload-row"><input type="file" id="profileBackgroundFile" accept="image/png,image/jpeg,image/webp,image/gif"><button type="button" id="removeProfileBackground">Remove background</button></div>
+              <div class="gradient-preview" id="pageBgImagePreview"></div>
+              <p class="profile-upload-note">Upload a custom background image for your public profile · PNG, JPG, WEBP or GIF · max. 5 MB.</p>
+              <div class="gradient-controls" style="margin-top:12px"><label class="gradient-color"><input type="color" id="pageBgStart" value="#1b3152"><span>Overlay color</span></label><label class="gradient-color"><input type="color" id="pageBgEnd" value="#080d17"><span>Base color</span></label></div>
               <div class="gradient-preview" id="pageBgPreview"></div>
-              <p class="profile-upload-note">Customize the background behind your public profile.</p>
             </div>
             <div class="profile-section">
               <label for="profileBioInput">ABOUT ME · MAX. 160 CHARACTERS</label>
@@ -690,14 +692,16 @@
     const profileEdit = document.getElementById("profileEdit");
     const profileSave = document.getElementById("profileSave");
     let openedProfileUid = null;
-    let currentProfileData = { bio: "", photoURL: "", bannerURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
-    let editingProfileData = { photoURL: "", bannerURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
+    let currentProfileData = { bio: "", photoURL: "", bannerURL: "", backgroundURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
+    let editingProfileData = { photoURL: "", bannerURL: "", backgroundURL: "", gradientStart: "#70c5ff", gradientEnd: "#9b7cff", pageBgStart: "#1b3152", pageBgEnd: "#080d17" };
     const gradientStartInput = document.getElementById("gradientStart");
     const gradientEndInput = document.getElementById("gradientEnd");
     const gradientPreview = document.getElementById("gradientPreview");
     const pageBgStartInput = document.getElementById("pageBgStart");
     const pageBgEndInput = document.getElementById("pageBgEnd");
     const pageBgPreview = document.getElementById("pageBgPreview");
+    const pageBgImagePreview = document.getElementById("pageBgImagePreview");
+    const profileBackgroundFile = document.getElementById("profileBackgroundFile");
     const DEFAULT_GRADIENT_START = "#70c5ff", DEFAULT_GRADIENT_END = "#9b7cff";
     const DEFAULT_PAGE_BG_START = "#1b3152", DEFAULT_PAGE_BG_END = "#080d17";
     function validHexColor(value, fallback) { return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback; }
@@ -907,7 +911,7 @@
         renderProfileMusic(profile.music || null, savedName);
         const photo = safeImageUrl(profile.photoURL) || (targetUid === uid ? safeImageUrl(auth.currentUser?.photoURL) : "");
         if (targetUid === uid) {
-          currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END) };
+          currentProfileData = { bio: profile.bio || "", music: profile.music || null, photoURL: profile.photoURL || "", bannerURL: profile.bannerURL || "", backgroundURL: safeImageUrl(profile.backgroundURL), gradientStart: validHexColor(profile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(profile.gradientEnd, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(profile.pageBgStart, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(profile.pageBgEnd, DEFAULT_PAGE_BG_END) };
           editingProfileData = { photoURL: photo, bannerURL: profile.bannerURL || "", gradientStart: currentProfileData.gradientStart, gradientEnd: currentProfileData.gradientEnd };
           editingMusicData = profile.music ? { ...profile.music } : null;
           selectedMusicSource = (profile.music?.source === "soundcloud" || profile.music?.source === "mp3") ? profile.music.source : "mp3";
@@ -916,6 +920,7 @@
           musicTitleInput.value = profile.music?.title || ""; musicArtistInput.value = profile.music?.artist || ""; musicUrlInput.value = profile.music?.source && profile.music.source !== "mp3" ? profile.music.url || "" : ""; musicFileInput.value = "";
           gradientStartInput.value = currentProfileData.gradientStart; gradientEndInput.value = currentProfileData.gradientEnd; updateGradientPreview();
           pageBgStartInput.value = currentProfileData.pageBgStart; pageBgEndInput.value = currentProfileData.pageBgEnd; updatePageBgPreview();
+          pageBgImagePreview.style.background = currentProfileData.backgroundURL ? 'url("' + currentProfileData.backgroundURL + '") center/cover' : "linear-gradient(135deg,#1b3152,#080d17)";
         }
         profileName.style.backgroundImage = ""; profileName.classList.remove("gradient-name");
         if (targetUid !== ADMIN_UID && targetUid !== MOD_UID) applyNameGradient(profileName, profile.gradientStart, profile.gradientEnd);
@@ -957,6 +962,8 @@
       musicTitleInput.value = editingMusicData?.title || ""; musicArtistInput.value = editingMusicData?.artist || ""; musicUrlInput.value = editingMusicData && editingMusicData.source !== "mp3" ? editingMusicData.url || "" : ""; musicFileInput.value = "";
       gradientStartInput.value = validHexColor(currentProfileData.gradientStart, DEFAULT_GRADIENT_START); gradientEndInput.value = validHexColor(currentProfileData.gradientEnd, DEFAULT_GRADIENT_END); updateGradientPreview();
       pageBgStartInput.value = validHexColor(currentProfileData.pageBgStart, DEFAULT_PAGE_BG_START); pageBgEndInput.value = validHexColor(currentProfileData.pageBgEnd, DEFAULT_PAGE_BG_END); updatePageBgPreview();
+      pageBgImagePreview.style.background = currentProfileData.backgroundURL ? 'url("' + currentProfileData.backgroundURL + '") center/cover' : "linear-gradient(135deg,#1b3152,#080d17)";
+      profileBackgroundFile.value = "";
       profilePhotoFile.value = ""; profileBannerFile.value = "";
       renderProfileImages(editingProfileData.photoURL, editingProfileData.bannerURL, username);
       profileBioInput.focus();
@@ -972,6 +979,20 @@
       profileStatus.textContent = "Uploading banner…";
       try { editingProfileData.bannerURL = await uploadProfileImage(file, "wreckroom/profiles/banners"); renderProfileImages(editingProfileData.photoURL, editingProfileData.bannerURL, username); profileStatus.textContent = "Banner uploaded. Save to apply it."; }
       catch (error) { profileStatus.textContent = error.message || "Upload failed."; }
+    });
+    profileBackgroundFile.addEventListener("change", async () => {
+      const file = profileBackgroundFile.files?.[0]; if (!file) return;
+      profileStatus.textContent = "Uploading profile background…";
+      try {
+        editingProfileData.backgroundURL = await uploadProfileImage(file, "wreckroom/profiles/backgrounds");
+        pageBgImagePreview.style.background = 'url("' + editingProfileData.backgroundURL + '") center/cover';
+        profileStatus.textContent = "Background uploaded. Save to apply it.";
+      } catch (error) { profileStatus.textContent = error.message || "Background upload failed."; }
+    });
+    document.getElementById("removeProfileBackground").addEventListener("click", () => {
+      editingProfileData.backgroundURL = "";
+      profileBackgroundFile.value = "";
+      pageBgImagePreview.style.background = "linear-gradient(135deg,#1b3152,#080d17)";
     });
     document.getElementById("removeProfilePhoto").addEventListener("click", () => { editingProfileData.photoURL = ""; renderProfileImages("", editingProfileData.bannerURL, username); profilePhotoFile.value = ""; });
     document.getElementById("removeProfileBanner").addEventListener("click", () => { editingProfileData.bannerURL = ""; renderProfileImages(editingProfileData.photoURL, "", username); profileBannerFile.value = ""; });
@@ -991,7 +1012,7 @@
       profileSave.disabled = true;
       profileStatus.textContent = "Saving…";
       try {
-        const savedProfile = { ...currentProfileData, bio, music: editingMusicData ? { ...editingMusicData } : null, photoURL: safeImageUrl(editingProfileData.photoURL), bannerURL: safeImageUrl(editingProfileData.bannerURL), gradientStart: validHexColor(gradientStartInput.value, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(gradientEndInput.value, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(pageBgStartInput.value, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(pageBgEndInput.value, DEFAULT_PAGE_BG_END), updatedAt: Date.now() };
+        const savedProfile = { ...currentProfileData, bio, music: editingMusicData ? { ...editingMusicData } : null, photoURL: safeImageUrl(editingProfileData.photoURL), bannerURL: safeImageUrl(editingProfileData.bannerURL), gradientStart: validHexColor(gradientStartInput.value, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(gradientEndInput.value, DEFAULT_GRADIENT_END), pageBgStart: validHexColor(pageBgStartInput.value, DEFAULT_PAGE_BG_START), pageBgEnd: validHexColor(pageBgEndInput.value, DEFAULT_PAGE_BG_END), backgroundURL: safeImageUrl(editingProfileData.backgroundURL), updatedAt: Date.now() };
         await set(ref(db, "profiles/" + uid), savedProfile);
         currentProfileData = savedProfile;
         renderProfileImages(savedProfile.photoURL || auth.currentUser.photoURL || "", savedProfile.bannerURL, username);
