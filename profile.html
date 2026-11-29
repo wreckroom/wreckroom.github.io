@@ -60,7 +60,7 @@
     </header>
     <div class="body">
       <section class="section"><p class="label">ABOUT ME</p><p class="bio" id="bio">Loading…</p></section>
-      <section class="section"><p class="label">PROFILE MUSIC</p><div id="music"><p class="empty">Loading…</p></div></section>
+      <section class="section"><p class="label">PROFILE MUSIC</p><div id="music"><p class="empty">Loading…</p></div></section>\n      <section class="section" id="customLinksSection" hidden><p class="label">LINKS</p><div id="customLinks"></div></section>
       <div class="footer"><span>Wreckroom public profile</span><a href="chatroom.html">Open Wreckroom</a></div>
     </div>
   </main>
@@ -242,6 +242,20 @@
         else el("avatar").textContent = username.trim().slice(0,1).toUpperCase() || "W";
         const banner = safeHttps(profile.bannerURL);
         if (banner) el("banner").style.backgroundImage = 'url("' + banner.replace(/["\\]/g, "") + '")';
+        const customLinks=Array.isArray(profile.customLinks)?profile.customLinks.slice(0,5):[];
+        const linksSection=el("customLinksSection"),linksContainer=el("customLinks");
+        linksContainer.replaceChildren();
+        for(const item of customLinks){
+          if(!item||typeof item.label!=="string"||typeof item.url!=="string")continue;
+          let parsed;try{parsed=new URL(item.url);}catch(_){continue;}
+          if(parsed.protocol!=="https:")continue;
+          const link=document.createElement("a");
+          link.href=parsed.href;link.target="_blank";link.rel="noopener noreferrer";
+          link.textContent=item.label.slice(0,30);
+          link.style.cssText="display:inline-flex;margin:3px 7px 3px 0;padding:8px 12px;border:1px solid #ffffff30;border-radius:10px;background:rgba(8,15,28,.25);color:#dce7f7;font-size:12px";
+          linksContainer.append(link);
+        }
+        linksSection.hidden=!linksContainer.childElementCount;
         const music = profile.music;
         el("music").replaceChildren();
         if (music && typeof music === "object" && (music.title || music.artist || music.url)) {
