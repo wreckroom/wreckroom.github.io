@@ -174,16 +174,22 @@
         const initWidget = () => {
           if (!window.SC || !window.SC.Widget) return;
           widget = window.SC.Widget(frame);
+          const applyWidgetVolume = () => {
+            if (!widget) return;
+            const volumePercent = Math.round(Math.max(0, Math.min(1, Number(volume.value))) * 100);
+            widget.setVolume(volumePercent);
+          };
+          // Register the slider immediately, then apply again once SoundCloud is ready/playing.
+          volume.addEventListener("input", applyWidgetVolume);
+          volume.addEventListener("change", applyWidgetVolume);
+          volume.addEventListener("pointerup", applyWidgetVolume);
           widget.bind(window.SC.Widget.Events.READY, () => {
             widget.setLoop(true);
-            const applyWidgetVolume = () => widget.setVolume(Math.round(Math.max(0, Math.min(1, Number(volume.value))) * 100));
             applyWidgetVolume();
-            volume.addEventListener("input", applyWidgetVolume);
-            volume.addEventListener("change", applyWidgetVolume);
             widget.getDuration(ms => { totalSeconds = (ms || 0) / 1000; duration.textContent = formatTime(totalSeconds); });
             widget.play();
           });
-          widget.bind(window.SC.Widget.Events.PLAY, () => setPlaying(true));
+          widget.bind(window.SC.Widget.Events.PLAY, () => { setPlaying(true); applyWidgetVolume(); });
           widget.bind(window.SC.Widget.Events.PAUSE, () => setPlaying(false));
           widget.bind(window.SC.Widget.Events.FINISH, () => { widget.seekTo(0); widget.play(); updateProgress(0, totalSeconds); setPlaying(true); });
           widget.bind(window.SC.Widget.Events.PLAY_PROGRESS, event => updateProgress((event.currentPosition || 0) / 1000, (event.duration || totalSeconds * 1000) / 1000));
