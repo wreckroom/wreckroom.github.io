@@ -41,10 +41,17 @@
     .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#71829d;font-size:11px}
     a{color:#8abaff;text-decoration:none}a:hover{text-decoration:underline}
     .error{text-align:center;padding:55px 28px;color:#b8c7dc}
+    .enter-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#050505;transition:opacity .45s ease,visibility .45s ease}
+    .enter-screen.leaving{opacity:0;visibility:hidden;pointer-events:none}
+    .enter-button{border:0;background:transparent;color:#fff;font:500 30px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;padding:22px 34px}
+    .enter-button:disabled{opacity:.45;cursor:wait}
+    .enter-button:focus-visible{outline:1px solid #ffffff88;outline-offset:8px}
+    body.awaiting-enter #card{visibility:hidden}
     @media(max-width:520px){.banner{height:145px}.head{padding:0 18px;gap:12px}.avatar{width:82px;height:82px;flex-basis:82px;border-radius:20px}h1{font-size:20px}.body{padding:20px 18px 22px}}
   </style>
 </head>
-<body>
+<body class="awaiting-enter">
+  <div class="enter-screen" id="enterScreen"><button class="enter-button" id="enterButton" type="button" disabled>enter</button></div>
   <main class="card" id="card">
     <div class="banner" id="banner"></div>
     <header class="head">
@@ -75,6 +82,23 @@
     const publicName = new URLSearchParams(location.search).get("name");
     const el = id => document.getElementById(id);
     const profileCard = el("card");
+    const enterScreen = el("enterScreen");
+    const enterButton = el("enterButton");
+    let pendingMusic = null;
+    let profileLoaded = false;
+    function enterProfile() {
+      if (!profileLoaded || enterButton.disabled) return;
+      enterButton.disabled = true;
+      document.body.classList.remove("awaiting-enter");
+      enterScreen.classList.add("leaving");
+      if (pendingMusic) {
+        const { music, musicUrl } = pendingMusic;
+        pendingMusic = null;
+        createMusicPlayer(music, musicUrl);
+      }
+      window.setTimeout(() => enterScreen.remove(), 500);
+    }
+    enterButton.addEventListener("click", enterProfile);
     // Gentle mouse-follow tilt, based on the viewport so the card's own transform
     // cannot affect the pointer calculations.
     let tiltFrame = 0;
@@ -220,9 +244,19 @@
         if (music && typeof music === "object" && (music.title || music.artist || music.url)) {
           const musicUrl = safeHttps(music.url);
           if ((music.source === "mp3" || music.source === "soundcloud") && musicUrl) {
-            createMusicPlayer(music, musicUrl);
+            pendingMusic = { music, musicUrl };
           } else if (musicUrl) { const link = document.createElement("p"); const a = document.createElement("a"); a.href = musicUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open track"; link.append(a); el("music").append(link); }
         } else { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "No profile music selected."; el("music").append(empty); }
+        const enterEnabled = profile.enterScreenEnabled !== false;
+        const enterText = typeof profile.enterText === "string" ? profile.enterText.trim().slice(0,40) : "enter";
+        const enterTextColor = safeColor(profile.enterTextColor) || "#ffffff";
+        const enterBackgroundColor = safeColor(profile.enterBackgroundColor) || "#050505";
+        enterButton.textContent = enterText || "enter";
+        enterButton.style.color = enterTextColor;
+        enterScreen.style.background = enterBackgroundColor;
+        profileLoaded = true;
+        enterButton.disabled = false;
+        if (!enterEnabled) enterProfile();
       }
     } catch (error) { fallback(error.message || "Could not load this profile."); }
   </script>
