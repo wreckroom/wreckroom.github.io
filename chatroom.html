@@ -80,6 +80,15 @@
       color:#ff6678;background:rgba(255,64,87,.10);
       font-size:9px;font-weight:900;letter-spacing:.08em;
     }
+    .mod-name {
+      color:#5794ff !important;font-weight:900 !important;
+      text-shadow:0 0 12px rgba(65,125,255,.22);
+    }
+    .mod-badge {
+      border-color:rgba(65,125,255,.38);
+      color:#78aaff;background:rgba(45,105,220,.13);
+    }
+    .message.mentioned .mod-name { color:#5794ff !important; }
     .admin-link { display:none; }
     .admin-link.visible { display:inline-flex; }
     .message-time { color:#71829d;font-size:10px; }
@@ -614,6 +623,7 @@
       name.dataset.profileUid = String(message.uid || "");
       name.textContent = String(message.name || "Member").slice(0, 30);
       if (message.uid === ADMIN_UID) name.classList.add("admin-name");
+      else if (message.uid === MOD_UID) name.classList.add("mod-name");
       else applyNameGradient(name, message.gradientStart, message.gradientEnd);
       const time = document.createElement("span");
       time.className = "message-time";
@@ -652,6 +662,7 @@
         name.dataset.profileUid = childSnapshot.key;
         name.textContent = String(person.name || "Member").slice(0, 30);
         if (childSnapshot.key === ADMIN_UID) name.classList.add("admin-name");
+        else if (childSnapshot.key === MOD_UID) name.classList.add("mod-name");
         else applyNameGradient(name, person.gradientStart, person.gradientEnd);
         row.append(dot, name);
         friendList.append(row);
@@ -862,7 +873,7 @@
       profileEdit.hidden = targetUid !== uid;
       profileSave.hidden = true;
       profileName.textContent = fallbackName;
-      profileCaption.textContent = targetUid === ADMIN_UID ? "Wreckroom administrator" : "Wreckroom member";
+      profileCaption.textContent = targetUid === ADMIN_UID ? "Wreckroom administrator" : targetUid === MOD_UID ? "Wreckroom moderator" : "Wreckroom member";
       profileAvatar.replaceChildren();
       profileAvatar.textContent = String(fallbackName || "M").trim().slice(0,1).toUpperCase();
       try {
@@ -873,10 +884,11 @@
         const savedName = String(fallbackName || "Member").slice(0,30);
         const profile = profileSnap.val() || {};
         const customTag = tagSnap.exists() && typeof tagSnap.val() === "string" ? tagSnap.val().slice(0,30) : "";
-        profileCaption.textContent = customTag || (targetUid === ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member");
+        profileCaption.textContent = customTag || (targetUid === ADMIN_UID ? "Wreckroom administrator" : targetUid === MOD_UID ? "Wreckroom moderator" : "Wreckroom Member");
         profileName.textContent = savedName || "Member";
+        profileName.classList.remove("admin-name", "mod-name");
         if (targetUid === ADMIN_UID) profileName.classList.add("admin-name");
-        else profileName.classList.remove("admin-name");
+        else if (targetUid === MOD_UID) profileName.classList.add("mod-name");
         profileBio.textContent = typeof profile.bio === "string" && profile.bio.trim() ? profile.bio : "No bio yet.";
         renderProfileMusic(profile.music || null, savedName);
         const photo = safeImageUrl(profile.photoURL) || (targetUid === uid ? safeImageUrl(auth.currentUser?.photoURL) : "");
@@ -891,7 +903,7 @@
           gradientStartInput.value = currentProfileData.gradientStart; gradientEndInput.value = currentProfileData.gradientEnd; updateGradientPreview();
         }
         profileName.style.backgroundImage = ""; profileName.classList.remove("gradient-name");
-        if (targetUid !== ADMIN_UID) applyNameGradient(profileName, profile.gradientStart, profile.gradientEnd);
+        if (targetUid !== ADMIN_UID && targetUid !== MOD_UID) applyNameGradient(profileName, profile.gradientStart, profile.gradientEnd);
         renderProfileImages(photo, profile.bannerURL, savedName, profile.gradientStart, profile.gradientEnd);
         profileBioInput.value = typeof profile.bio === "string" ? profile.bio.slice(0,160) : "";
         profileStatus.textContent = "";
@@ -1009,9 +1021,11 @@
             currentUserLabel.classList.add("admin-name");
             currentUserLabel.style.setProperty("color", "#ff4057", "important");
             currentUserLabel.style.setProperty("font-weight", "900", "important");
+          } else {
+            currentUserLabel.classList.add("mod-name");
           }
           const badge = document.createElement("span");
-          badge.className = "admin-badge";
+          badge.className = isAdmin ? "admin-badge" : "admin-badge mod-badge";
           badge.textContent = isAdmin ? "ADMIN" : "MOD";
           currentUserLabel.appendChild(badge);
           document.getElementById("adminLink").classList.add("visible");
@@ -1030,7 +1044,7 @@
           currentUserLabel.textContent = username;
           if (uid === ADMIN_UID || uid === MOD_UID) {
             const badge = document.createElement("span");
-            badge.className = "admin-badge";
+            badge.className = uid === ADMIN_UID ? "admin-badge" : "admin-badge mod-badge";
             badge.textContent = uid === ADMIN_UID ? "ADMIN" : "MOD";
             currentUserLabel.appendChild(badge);
             document.getElementById("adminLink").classList.add("visible");
