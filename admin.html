@@ -99,7 +99,7 @@
   <script type="module">
     import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import {getDatabase,ref,get,onValue,remove,set,runTransaction} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+    import {getDatabase,ref,get,onValue,remove,set,runTransaction,query,orderByChild,equalTo} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
     const firebaseConfig={
       apiKey:"AIzaSyAX0ApIVdwwav3rOyXHfJPuAfc-_ix4uFQ",
       authDomain:"chatromm-88269.firebaseapp.com",
@@ -136,7 +136,7 @@
         const isOnline=online[id]?.online===true;
         const state=moderationLabel(moderation[id]);
         const tag=profileTags[id] || (id===ADMIN_UID ? "Wreckroom administrator" : "Wreckroom Member");
-        const adminActions=isAdmin()?'<button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button><button data-links="'+esc(id)+'">Custom Links</button>':"";
+        const adminActions=isAdmin()?'<button data-rename="'+esc(id)+'">Name ändern</button><button data-tag="'+esc(id)+'">Tag ändern</button><button data-links="'+esc(id)+'">Custom Links</button><button data-slug="'+esc(id)+'">Profil-Link</button>':"";
         return '<tr><td><strong>'+esc(userName(id))+'</strong>'+(id===ADMIN_UID?' <span class="admin-tag">ADMIN</span>':'')+'</td><td><span class="pill '+(isOnline?'':'offline')+'"><span class="dot"></span>'+(isOnline?'Online':'Offline')+'</span></td><td>'+esc(state)+'</td><td><span class="muted">'+esc(tag)+'</span></td><td><code>'+esc(id.slice(0,9))+'…</code></td><td><div class="mod-actions">'+adminActions+(id===ADMIN_UID?'':'<button data-moderate="'+esc(id)+'">Verwalten</button>')+'</div></td></tr>';
       });
       $("usersTable").innerHTML=table(["Nutzername","Online","Moderation","Profil-Tag","UID","Aktion"],rows);
@@ -238,6 +238,27 @@
       }
     }
 
+    async function changeProfileSlug(id){
+      if(!isAdmin()||!id)return;
+      try{
+        const snapshot=await get(ref(db,"profiles/"+id));
+        const profile=snapshot.val()||{};
+        const current=typeof profile.publicSlug==="string"?profile.publicSlug:"";
+        const proposed=prompt("Öffentlichen Profil-Link festlegen. Nur a-z, 0-9 und Bindestriche; 3–24 Zeichen. Leer lassen zum Entfernen:",current);
+        if(proposed===null)return;
+        const slug=proposed.trim().toLowerCase();
+        if(slug&&!/^[a-z0-9-]{3,24}$/.test(slug)){alert("Der Profilname muss 3–24 Zeichen haben und darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.");return;}
+        if(slug){
+          const matches=await get(query(ref(db,"profiles"),orderByChild("publicSlug"),equalTo(slug)));
+          const duplicate=matches.exists()&&Object.keys(matches.val()).some(otherUid=>otherUid!==id);
+          if(duplicate){alert("Dieser Profil-Link ist bereits vergeben.");return;}
+          await set(ref(db,"profiles/"+id+"/publicSlug"),slug);
+        }else{await remove(ref(db,"profiles/"+id+"/publicSlug"));}
+        const url=new URL("profile.html",location.href);
+        if(slug){url.searchParams.set("name",slug);alert("Profil-Link gespeichert:\n"+url.href);}
+        else alert("Eigener Profil-Link entfernt.");
+      }catch(error){alert("Profil-Link konnte nicht gespeichert werden: "+error.message);}
+    }
     async function changeCustomLinks(id){
       if(!isAdmin()||!id)return;
       try{
@@ -323,6 +344,7 @@
       const rename=event.target.closest("[data-rename]");if(rename){renameUser(rename.dataset.rename);return;}
       const tag=event.target.closest("[data-tag]");if(tag){changeProfileTag(tag.dataset.tag);return;}
       const links=event.target.closest("[data-links]");if(links){changeCustomLinks(links.dataset.links);return;}
+      const slug=event.target.closest("[data-slug]");if(slug){changeProfileSlug(slug.dataset.slug);return;}
       const manage=event.target.closest("[data-moderate]");if(manage){openModeration(manage.dataset.moderate);return;}
       const unban=event.target.closest("[data-unmoderate]");if(unban)clearModeration(unban.dataset.unmoderate);
     });
