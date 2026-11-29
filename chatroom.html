@@ -364,6 +364,7 @@
       <p class="profile-status" id="profileStatus" role="status"></p>
       <div class="profile-actions">
         <button type="button" id="profileClose">Close</button>
+        <button type="button" id="profileShare">Share profile</button>
         <button type="button" id="profileEdit">Edit profile</button>
         <button type="button" id="profileSave" class="send" hidden>Save</button>
       </div>
@@ -912,6 +913,17 @@
       }
     }
 
+    document.getElementById("profileShare").addEventListener("click", async () => {
+      if (!openedProfileUid) return;
+      const shareUrl = new URL("profile.html", window.location.href);
+      shareUrl.searchParams.set("uid", openedProfileUid);
+      try {
+        await navigator.clipboard.writeText(shareUrl.href);
+        profileStatus.textContent = "Profile link copied!";
+      } catch {
+        profileStatus.textContent = shareUrl.href;
+      }
+    });
     document.getElementById("profileClose").addEventListener("click", closeProfile);
     profileModal.addEventListener("click", event => { if (event.target === profileModal) closeProfile(); });
     document.addEventListener("keydown", event => { if (event.key === "Escape" && profileModal.classList.contains("open")) closeProfile(); });
