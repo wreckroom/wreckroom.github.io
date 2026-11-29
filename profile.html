@@ -7,7 +7,7 @@
   <style>
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 0%,#1b3152 0,#0b1220 48%,#080d17 100%);color:#e8effb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    .card{width:min(680px,100%);overflow:hidden;border:1px solid #293b58;border-radius:22px;background:#111b2d;box-shadow:0 24px 80px #0008}
+    .card{width:min(680px,100%);overflow:hidden;border:1px solid #ffffff22;border-radius:22px;background:linear-gradient(180deg,#70c5ff,#9b7cff);box-shadow:0 24px 80px #0008}
     .banner{height:190px;background:linear-gradient(120deg,#1e3d60,#343d70);background-position:center;background-size:cover}
     .head{display:flex;align-items:end;gap:18px;padding:0 28px;margin-top:-48px;position:relative}
     .avatar{width:104px;height:104px;flex:0 0 104px;display:grid;place-items:center;border:5px solid #111b2d;border-radius:25px;background:#233b5d;color:#dceeff;font-size:34px;font-weight:800;overflow:hidden}
@@ -16,7 +16,7 @@
     .role{margin:0 0 8px;color:#91a5c2;font-size:12px}
     .admin{color:#ff596d}.mod{color:#5794ff}
     .body{padding:24px 28px 28px;display:grid;gap:18px}
-    .section{padding:17px;border:1px solid #293b58;border-radius:14px;background:#0d1728}
+    .section{padding:17px;border:1px solid #ffffff24;border-radius:14px;background:rgba(8,15,28,.76);backdrop-filter:blur(12px)}
     .label{margin:0 0 10px;color:#7f94b3;font-size:10px;font-weight:900;letter-spacing:.13em}
     .bio{margin:0;color:#dce7f7;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
     .track{font-weight:800;font-size:16px}.artist{margin-top:5px;color:#91a5c2;font-size:13px}
@@ -58,6 +58,7 @@
     const uid = new URLSearchParams(location.search).get("uid");
     const el = id => document.getElementById(id);
     const safeHttps = value => typeof value === "string" && /^https:\/\//i.test(value) ? value : "";
+    const safeColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : "";
     const fallback = message => {
       el("card").innerHTML = '<div class="error"></div><div class="footer" style="padding:0 28px 24px"><span>Wreckroom public profile</span><a href="index.html">Open Wreckroom</a></div>';
       el("card").querySelector(".error").textContent = message;
@@ -73,6 +74,9 @@
         ]);
         if (!profileSnap.exists() && !nameSnap.exists()) throw new Error("This profile could not be found.");
         const profile = profileSnap.val() || {};
+        const gradientStart = safeColor(profile.gradientStart) || "#70c5ff";
+        const gradientEnd = safeColor(profile.gradientEnd) || "#9b7cff";
+        el("card").style.background = "linear-gradient(180deg," + gradientStart + "," + gradientEnd + ")";
         const username = nameSnap.exists() ? String(nameSnap.val()).slice(0,30) : "Wreckroom member";
         el("name").textContent = username;
         el("bio").textContent = typeof profile.bio === "string" && profile.bio.trim() ? profile.bio : "This member hasn't added a bio yet.";
@@ -92,8 +96,12 @@
           const artist = document.createElement("div"); artist.className = "artist"; artist.textContent = music.artist || "Unknown artist";
           el("music").append(title, artist);
           const musicUrl = safeHttps(music.url);
-          if (music.source === "mp3" && musicUrl) { const audio = document.createElement("audio"); audio.controls = true; audio.preload = "none"; audio.src = musicUrl; el("music").append(audio); }
-          else if (musicUrl) { const link = document.createElement("p"); const a = document.createElement("a"); a.href = musicUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open track"; link.append(a); el("music").append(link); }
+          if (music.source === "mp3" && musicUrl) {
+            const audio = document.createElement("audio"); audio.controls = true; audio.preload = "auto"; audio.autoplay = true; audio.src = musicUrl; el("music").append(audio);
+            audio.play().catch(() => { const note = document.createElement("p"); note.className = "empty"; note.textContent = "Tippe auf Play, falls dein Browser den automatischen Start blockiert."; el("music").append(note); });
+          } else if (music.source === "soundcloud" && musicUrl) {
+            const frame = document.createElement("iframe"); frame.title = "SoundCloud player"; frame.width = "100%"; frame.height = "166"; frame.style.border = "0"; frame.allow = "autoplay"; frame.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(musicUrl) + "&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false&show_teaser=false"; el("music").append(frame);
+          } else if (musicUrl) { const link = document.createElement("p"); const a = document.createElement("a"); a.href = musicUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open track"; link.append(a); el("music").append(link); }
         } else { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "No profile music selected."; el("music").append(empty); }
       } catch (error) { fallback(error.message || "Could not load this profile."); }
     }
