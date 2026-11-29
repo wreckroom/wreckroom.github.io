@@ -7,7 +7,8 @@
   <style>
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 0%,#1b3152 0,#0b1220 48%,#080d17 100%);color:#e8effb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    .card{width:min(680px,100%);overflow:hidden;border:1px solid #ffffff22;border-radius:22px;background:linear-gradient(180deg,#70c5ff,#9b7cff);box-shadow:0 24px 80px #0008}
+    .card{width:min(680px,100%);overflow:hidden;border:1px solid #ffffff22;border-radius:22px;background:linear-gradient(180deg,#70c5ff,#9b7cff);box-shadow:0 24px 80px #0008;transform:perspective(1100px) rotateX(0deg) rotateY(0deg);transition:transform .22s ease-out;will-change:transform}
+    @media(prefers-reduced-motion:reduce){.card{transition:none}}
     .banner{height:190px;background:linear-gradient(120deg,#1e3d60,#343d70);background-position:center;background-size:cover}
     .head{display:flex;align-items:end;gap:18px;padding:0 28px;margin-top:-48px;position:relative}
     .avatar{width:104px;height:104px;flex:0 0 104px;display:grid;place-items:center;border:5px solid #111b2d;border-radius:25px;background:#233b5d;color:#dceeff;font-size:34px;font-weight:800;overflow:hidden}
@@ -72,6 +73,16 @@
     };
     const db = getDatabase(initializeApp(firebaseConfig));
     const uid = new URLSearchParams(location.search).get("uid");
+    const profileCard = el("card");
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      profileCard.addEventListener("pointermove", event => {
+        const rect = profileCard.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - .5;
+        const y = (event.clientY - rect.top) / rect.height - .5;
+        profileCard.style.transform = `perspective(1100px) rotateX(${-y * 2.2}deg) rotateY(${x * 2.2}deg) translateY(-2px)`;
+      });
+      profileCard.addEventListener("pointerleave", () => { profileCard.style.transform = "perspective(1100px) rotateX(0deg) rotateY(0deg)"; });
+    }
     const el = id => document.getElementById(id);
     const safeHttps = value => typeof value === "string" && /^https:\/\//i.test(value) ? value : "";
     const safeColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : "";
@@ -164,6 +175,9 @@
         const profile = profileSnap.val() || {};
         const gradientStart = safeColor(profile.gradientStart) || "#70c5ff";
         const gradientEnd = safeColor(profile.gradientEnd) || "#9b7cff";
+        const pageBgStart = safeColor(profile.pageBgStart) || "#1b3152";
+        const pageBgEnd = safeColor(profile.pageBgEnd) || "#080d17";
+        document.body.style.background = "radial-gradient(circle at 20% 0%," + pageBgStart + " 0," + pageBgEnd + " 100%)";
         el("card").style.background = "linear-gradient(180deg," + gradientStart + "," + gradientEnd + ")";
         const username = nameSnap.exists() ? String(nameSnap.val()).slice(0,30) : "Wreckroom member";
         el("name").textContent = username;
