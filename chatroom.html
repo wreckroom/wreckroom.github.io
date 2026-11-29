@@ -569,9 +569,9 @@
       composerHint.classList.toggle("banned", banned);
       if (moderationTimer) clearTimeout(moderationTimer);
       if (restricted) {
-        const title = banned ? "Du bist dauerhaft vom Chat ausgeschlossen" : "Du hast gerade einen Timeout";
-        const detail = banned ? "Dein Account kann aktuell keine Nachrichten senden." : `Du kannst ab ${new Date(until).toLocaleString("de-DE")} wieder schreiben.`;
-        const reason = record?.reason ? `Grund: ${String(record.reason).slice(0,240)}` : "Es wurde kein Grund angegeben.";
+        const title = banned ? "You have been permanently banned from the chat" : "You are currently timed out";
+        const detail = banned ? "Your account is currently unable to send messages." : `You can send messages again after ${new Date(until).toLocaleString("en-US")}.`;
+        const reason = record?.reason ? `Reason: ${String(record.reason).slice(0,240)}` : "No reason was provided.";
         composerHint.innerHTML = `<div class="restriction-title">${banned ? "⛔" : "◷"} ${title}</div><div class="restriction-sub">${detail}<br>${reason}</div>`;
         if (timedOut) moderationTimer = setTimeout(() => applyModeration(null), Math.min(until - Date.now() + 250, 2147483000));
       } else {
