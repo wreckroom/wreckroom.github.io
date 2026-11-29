@@ -692,6 +692,13 @@
     const profileBio = document.getElementById("profileBio");
     const profileBioInput = document.getElementById("profileBioInput");
     const profileSlugInput = document.getElementById("profileSlugInput");
+    function canonicalProfileName(value) {
+      return String(value || "").normalize("NFKD").toLowerCase()
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 24);
+    }
     const profileBioView = document.getElementById("profileBioView");
     const profileBioEdit = document.getElementById("profileBioEdit");
     const profileStatus = document.getElementById("profileStatus");
@@ -971,7 +978,7 @@
       gradientStartInput.value = validHexColor(currentProfileData.gradientStart, DEFAULT_GRADIENT_START); gradientEndInput.value = validHexColor(currentProfileData.gradientEnd, DEFAULT_GRADIENT_END); updateGradientPreview();
       pageBgStartInput.value = validHexColor(currentProfileData.pageBgStart, DEFAULT_PAGE_BG_START); pageBgEndInput.value = validHexColor(currentProfileData.pageBgEnd, DEFAULT_PAGE_BG_END); updatePageBgPreview();
       pageBgImagePreview.style.background = currentProfileData.backgroundURL ? 'url("' + currentProfileData.backgroundURL + '") center/cover' : "linear-gradient(135deg,#1b3152,#080d17)";
-      profileSlugInput.value = currentProfileData.publicSlug || "";
+      profileSlugInput.value = canonicalProfileName(username);
       profileBackgroundFile.value = "";
       profilePhotoFile.value = ""; profileBannerFile.value = "";
       renderProfileImages(editingProfileData.photoURL, editingProfileData.bannerURL, username);
@@ -1021,8 +1028,9 @@
       profileSave.disabled = true;
       profileStatus.textContent = "Saving…";
       try {
-        const rawSlug = profileSlugInput.value.trim().toLowerCase().replace(/\s+/g, "-");
-        if (rawSlug && !/^[a-z0-9-]{3,24}$/.test(rawSlug)) { profileStatus.textContent = "Profile name must be 3–24 characters and use only letters, numbers or hyphens."; profileSave.disabled = false; return; }
+        const rawSlug = canonicalProfileName(username);
+        profileSlugInput.value = rawSlug;
+        if (!rawSlug || rawSlug.length < 3) { profileStatus.textContent = "Your username needs at least 3 standard letters or numbers to create a custom profile link."; profileSave.disabled = false; return; }
         if (rawSlug) {
           const slugSnapshot = await get(query(ref(db, "profiles"), orderByChild("publicSlug"), equalTo(rawSlug)));
           const duplicate = slugSnapshot.exists() && Object.keys(slugSnapshot.val()).some(profileUid => profileUid !== uid);
