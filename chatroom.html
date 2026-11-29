@@ -947,15 +947,26 @@
 
     document.getElementById("profileShare").addEventListener("click", async () => {
       if (!openedProfileUid) return;
-      const shareUrl = new URL("profile.html", window.location.href);
-      const shareSlug = openedProfileUid === uid ? currentProfileData.publicSlug : "";
-      if (shareSlug) shareUrl.searchParams.set("name", shareSlug);
-      else shareUrl.searchParams.set("uid", openedProfileUid);
+      profileStatus.textContent = "Creating profile link...";
       try {
-        await navigator.clipboard.writeText(shareUrl.href);
-        profileStatus.textContent = "Profile link copied!";
-      } catch {
-        profileStatus.textContent = shareUrl.href;
+        const profileSnap = await get(ref(db, "profiles/" + openedProfileUid));
+        const shareSlug = profileSnap.exists() && typeof profileSnap.val().publicSlug === "string"
+          ? profileSnap.val().publicSlug.trim()
+          : "";
+        if (!shareSlug) {
+          profileStatus.textContent = "This profile has no custom name link yet. Its owner needs to save their profile first.";
+          return;
+        }
+        const shareUrl = new URL("profile.html", window.location.href);
+        shareUrl.searchParams.set("name", shareSlug);
+        try {
+          await navigator.clipboard.writeText(shareUrl.href);
+          profileStatus.textContent = "Profile link copied!";
+        } catch {
+          profileStatus.textContent = shareUrl.href;
+        }
+      } catch (error) {
+        profileStatus.textContent = "Could not create profile link: " + (error.message || "Unknown error");
       }
     });
     document.getElementById("profileClose").addEventListener("click", closeProfile);
