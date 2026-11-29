@@ -971,10 +971,10 @@
       try {
         const profileSnap = await get(ref(db, "profiles/" + openedProfileUid));
         const shareSlug = profileSnap.exists() && typeof profileSnap.val().publicSlug === "string"
-          ? profileSnap.val().publicSlug.trim()
+          ? profileSnap.val().publicSlug.trim().toLowerCase()
           : "";
-        if (!shareSlug) {
-          profileStatus.textContent = "This profile has no custom name link yet. Its owner needs to save their profile first.";
+        if (!shareSlug || !/^[a-z0-9-]{1,24}$/.test(shareSlug)) {
+          profileStatus.textContent = "This profile has no valid custom profile link yet.";
           return;
         }
         const shareUrl = new URL("profile.html", window.location.href);
