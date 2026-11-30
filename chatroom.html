@@ -137,6 +137,10 @@
 
     .profile-trigger { border:0;background:transparent;padding:0;color:var(--accent);font:inherit;font-weight:800;cursor:pointer;text-align:left; }
     .profile-trigger:hover { text-decoration:underline;transform:none; }
+    .profile-trigger { position:relative; }
+    .uid-hover-badge { position:absolute;top:calc(100% + 7px);left:0;z-index:80;display:none;align-items:center;gap:5px;padding:5px 8px;border:1px solid rgba(148,174,211,.22);border-radius:8px;background:rgba(13,20,34,.97);box-shadow:0 8px 24px rgba(0,0,0,.35);color:#c8d6eb;font-size:10px;font-weight:800;letter-spacing:.025em;white-space:nowrap;pointer-events:none;text-decoration:none; }
+    .uid-hover-badge .uid-hover-icon { color:#8fcaff;font-size:10px; }
+    .profile-trigger:hover .uid-hover-badge,.profile-trigger:focus-visible .uid-hover-badge { display:inline-flex; }
     .profile-modal { position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,7,15,.76);backdrop-filter:blur(8px); }
     .profile-modal.open { display:flex; }
     .profile-card { width:min(440px,100%);padding:25px;border:1px solid var(--line);border-radius:22px;background:#111b2d;box-shadow:0 24px 90px rgba(0,0,0,.5); }
@@ -1183,6 +1187,46 @@
         profileSave.disabled = false;
       }
     });
+    const uidNumberCache = new Map();
+    async function loadUidNumberBadge(button) {
+      const targetUid = button?.dataset?.profileUid;
+      if (!targetUid || button.dataset.uidNumberLoaded === "true") return;
+      button.dataset.uidNumberLoaded = "loading";
+      try {
+        let number = uidNumberCache.get(targetUid);
+        if (!number) {
+          const response = await fetch("/api/user-number?uid=" + encodeURIComponent(targetUid), { cache: "force-cache" });
+          if (!response.ok) throw new Error("UID number unavailable");
+          const result = await response.json();
+          number = Number(result.number);
+          if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid UID number");
+          uidNumberCache.set(targetUid, number);
+        }
+        if (!button.isConnected || button.dataset.profileUid !== targetUid) return;
+        const badge = document.createElement("span");
+        badge.className = "uid-hover-badge";
+        const icon = document.createElement("span");
+        icon.className = "uid-hover-icon";
+        icon.textContent = "◈";
+        const label = document.createElement("span");
+        label.textContent = "UID " + number;
+        badge.append(icon, label);
+        button.append(badge);
+        button.dataset.uidNumberLoaded = "true";
+      } catch (_) {
+        button.dataset.uidNumberLoaded = "";
+      }
+    }
+
+    document.addEventListener("pointerover", event => {
+      const trigger = event.target.closest("[data-profile-uid]");
+      if (trigger && !trigger.contains(event.relatedTarget)) loadUidNumberBadge(trigger);
+    });
+    document.addEventListener("focusin", event => {
+      const trigger = event.target.closest("[data-profile-uid]");
+      if (trigger) loadUidNumberBadge(trigger);
+    });
+
     document.addEventListener("click", event => {
       const trigger = event.target.closest("[data-profile-uid]");
       if (trigger) openProfile(trigger.dataset.profileUid, trigger.textContent.trim());
@@ -1212,10 +1256,21 @@
           return;
         }
         username = String(usernameSnapshot.val()).slice(0, 30) || "Member";
+        try {
+          const idToken = await user.getIdToken();
+          const numberResponse = await fetch("/api/user-number", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + idToken }
+          });
+          if (!numberResponse.ok) console.warn("UID number could not be initialized.");
+        } catch (numberError) {
+          console.warn("UID number initialization failed:", numberError);
+        }
         const moderationSnapshot = await get(child(ref(db), `moderation/${uid}`));
         applyModeration(moderationSnapshot.val());
         const currentUserLabel = document.getElementById("currentUser");
         currentUserLabel.textContent = username;
+        currentUserLabel.dataset.profileUid = uid;
         if (uid === ADMIN_UID || uid === MOD_UID) {
           const isAdmin = uid === ADMIN_UID;
           if (isAdmin) {
