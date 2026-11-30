@@ -62,8 +62,10 @@
     .message { width:100%; transition:background .16s; padding:2px 4px; border-radius:14px; }
     .message:hover { background:rgba(255,255,255,.025); }
     .bubble { flex:1; max-width:calc(100% - 47px); }
-    .message-actions { display:flex;justify-content:flex-end;margin-top:7px; }
-    .reply-button { padding:5px 9px;border-radius:8px;background:rgba(112,197,255,.08);border-color:rgba(112,197,255,.16);color:#9fcfff;font-size:10px; }
+    .bubble { position:relative; padding-right:76px; }
+    .message-actions { position:absolute;top:10px;right:12px;display:flex;margin:0; }
+    .reply-button { padding:4px 7px;border-radius:8px;background:rgba(112,197,255,.08);border-color:rgba(112,197,255,.16);color:#9fcfff;font-size:10px;line-height:1.2; }
+    .reply-composer[hidden] { display:none !important; }
     .reply-preview { display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:8px 10px;border-left:2px solid var(--accent);border-radius:0 8px 8px 0;background:rgba(112,197,255,.07);cursor:pointer; }
     .reply-preview strong { display:block;color:#a8d7ff;font-size:10px;margin-bottom:2px; }
     .reply-preview span { display:block;color:#aabbd2;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
