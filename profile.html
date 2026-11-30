@@ -90,9 +90,25 @@
     const enterButton = el("enterButton");
     let pendingMusic = null;
     let profileLoaded = false;
+    let enableProfileVideoBackground = false;
     function enterProfile() {
       if (!profileLoaded || enterButton.disabled) return;
       enterButton.disabled = true;
+      if (enableProfileVideoBackground) {
+        const backgroundVideo = document.createElement("video");
+        backgroundVideo.id = "profileVideoBackground";
+        backgroundVideo.src = "https://res.cloudinary.com/nhxdnxif/video/upload/v1796047481/1130_1.mp4";
+        backgroundVideo.autoplay = true;
+        backgroundVideo.loop = true;
+        backgroundVideo.muted = true;
+        backgroundVideo.playsInline = true;
+        backgroundVideo.preload = "auto";
+        const shade = document.createElement("div");
+        shade.id = "profileVideoShade";
+        document.body.prepend(shade);
+        document.body.prepend(backgroundVideo);
+        backgroundVideo.play().catch(() => {});
+      }
       document.body.classList.remove("awaiting-enter");
       enterScreen.classList.add("leaving");
       if (pendingMusic) {
@@ -235,22 +251,8 @@
         ]);
         if (!profileSnap.exists() && !nameSnap.exists()) throw new Error("This profile could not be found.");
         const profile = profileSnap.val() || {};
-        // Use the uploaded looping video only on the public profile with slug "hate".
-        if (String(profile.publicSlug || "").trim().toLowerCase() === "hate") {
-          const backgroundVideo = document.createElement("video");
-          backgroundVideo.id = "profileVideoBackground";
-          backgroundVideo.src = "https://res.cloudinary.com/nhxdnxif/video/upload/v1796047481/1130_1.mp4";
-          backgroundVideo.autoplay = true;
-          backgroundVideo.loop = true;
-          backgroundVideo.muted = true;
-          backgroundVideo.playsInline = true;
-          backgroundVideo.preload = "auto";
-          const shade = document.createElement("div");
-          shade.id = "profileVideoShade";
-          document.body.prepend(shade);
-          document.body.prepend(backgroundVideo);
-          backgroundVideo.play().catch(() => {});
-        }
+        // Keep the intro screen unchanged; enable the video after the visitor enters the profile.
+        enableProfileVideoBackground = String(profile.publicSlug || "").trim().toLowerCase() === "hate";
         if (new URLSearchParams(location.search).has("uid") && typeof profile.publicSlug === "string" && /^[a-z0-9-]{1,24}$/.test(profile.publicSlug.trim().toLowerCase())) {
           const canonicalUrl = new URL(location.href);
           canonicalUrl.search = "";
