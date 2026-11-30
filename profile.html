@@ -18,6 +18,10 @@
     .avatar{width:104px;height:104px;flex:0 0 104px;display:grid;place-items:center;border:5px solid #111b2d;border-radius:25px;background:#233b5d;color:#dceeff;font-size:34px;font-weight:800;overflow:hidden}
     .avatar img{width:100%;height:100%;object-fit:cover}
     h1{margin:0 0 6px;font-size:25px;overflow-wrap:anywhere}
+    h1{position:relative;display:inline-block}
+    .uid-hover-badge{position:absolute;top:calc(100% + 7px);left:0;z-index:20;display:none;align-items:center;gap:5px;padding:5px 8px;border:1px solid rgba(148,174,211,.25);border-radius:8px;background:rgba(13,20,34,.97);box-shadow:0 8px 24px rgba(0,0,0,.35);color:#c8d6eb;font-size:10px;font-weight:800;letter-spacing:.025em;white-space:nowrap;pointer-events:none}
+    .uid-hover-icon{color:#8fcaff;font-size:10px}
+    h1:hover .uid-hover-badge{display:inline-flex}
     .role{margin:0 0 8px;color:#91a5c2;font-size:12px}
     .admin{color:#ff596d}.mod{color:#5794ff}
     .body{padding:24px 28px 28px;display:grid;gap:18px}
@@ -273,6 +277,24 @@
         el("card").style.background = "linear-gradient(180deg," + gradientStart + "," + gradientEnd + ")";
         const username = nameSnap.exists() ? String(nameSnap.val()).slice(0,30) : "Wreckroom member";
         el("name").textContent = username;
+        try {
+          const numberResponse = await fetch("/api/user-number?uid=" + encodeURIComponent(uid), { cache: "force-cache" });
+          if (numberResponse.ok) {
+            const numberData = await numberResponse.json();
+            const number = Number(numberData.number);
+            if (Number.isSafeInteger(number) && number > 0) {
+              const badge = document.createElement("span");
+              badge.className = "uid-hover-badge";
+              const icon = document.createElement("span");
+              icon.className = "uid-hover-icon";
+              icon.textContent = "◈";
+              const label = document.createElement("span");
+              label.textContent = "UID " + number;
+              badge.append(icon, label);
+              el("name").append(badge);
+            }
+          }
+        } catch (_) { /* The public profile remains usable if the number service is unavailable. */ }
         el("bio").textContent = typeof profile.bio === "string" && profile.bio.trim() ? profile.bio : "This member hasn't added a bio yet.";
         const tag = tagSnap.exists() && typeof tagSnap.val() === "string" ? tagSnap.val().slice(0,30) : "";
         el("role").textContent = tag || (uid === "OiXzubR4UFUc3maV2WATBUc1IW32" ? "Wreckroom administrator" : uid === "ticceRWuIYY7qhnpDsOcoLmWAcE3" ? "Wreckroom moderator" : "Wreckroom member");
