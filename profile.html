@@ -296,7 +296,10 @@
         const enterBackgroundColor = safeColor(profile.enterBackgroundColor) || "#050505";
         enterButton.textContent = enterText || "enter";
         enterButton.style.color = enterTextColor;
-        enterScreen.style.background = enterBackgroundColor;
+        // The "hate" profile keeps the same solid-black intro screen as other profiles.
+        enterScreen.style.background = String(profile.publicSlug || "").trim().toLowerCase() === "hate"
+          ? "#050505"
+          : enterBackgroundColor;
         profileLoaded = true;
         enterButton.disabled = false;
         if (!enterEnabled) enterProfile();
