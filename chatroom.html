@@ -1190,7 +1190,7 @@
     const uidNumberCache = new Map();
     async function loadUidNumberBadge(button) {
       const targetUid = button?.dataset?.profileUid;
-      if (!targetUid || button.dataset.uidNumberLoaded === "true") return;
+      if (!targetUid || button.dataset.uidNumberLoaded === "true" || button.dataset.uidNumberLoaded === "loading") return;
       button.dataset.uidNumberLoaded = "loading";
       try {
         let number = uidNumberCache.get(targetUid);
