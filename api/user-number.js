@@ -109,7 +109,16 @@ module.exports = async function handler(req, res) {
     if (req.method === "GET") {
       const targetUid = req.query?.uid;
       if (!validUid(targetUid)) return res.status(400).json({ error: "A valid uid is required." });
-      const snapshot = await database.ref("userNumbers/" + targetUid).get();
+      // Ensure existing accounts receive their permanent number even when
+      // their public profile is opened before they visit the chatroom.
+      await initializeNumbers(firebase);
+      let snapshot = await database.ref("userNumbers/" + targetUid).get();
+      if (!snapshot.exists()) {
+        // Never allocate numbers for arbitrary/nonexistent UIDs.
+        await firebase.auth().getUser(targetUid);
+        await allocateNumber(database, targetUid);
+        snapshot = await database.ref("userNumbers/" + targetUid).get();
+      }
       if (!snapshot.exists()) return res.status(404).json({ error: "UID number not assigned yet." });
       return res.status(200).json({ number: snapshot.val() });
     }
