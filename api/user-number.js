@@ -1,11 +1,14 @@
 const admin = require("firebase-admin");
 
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://wreckroom.github.io";
-const ADMIN_UID = "OiXzubR4UFUc3maV2WATBUc1IW32";
+const ALLOWED_ORIGINS = new Set([
+  process.env.ALLOWED_ORIGIN,
+  "https://wreckroomgithubio.vercel.app",
+  "https://wreckroom.github.io"
+].filter(Boolean));
 
 function setCors(req, res) {
   const origin = req.headers.origin;
-  if (origin === ALLOWED_ORIGIN) {
+  if (ALLOWED_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
@@ -95,7 +98,7 @@ async function initializeNumbers(firebase) {
 module.exports = async function handler(req, res) {
   setCors(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.headers.origin && req.headers.origin !== ALLOWED_ORIGIN) {
+  if (req.headers.origin && !ALLOWED_ORIGINS.has(req.headers.origin)) {
     return res.status(403).json({ error: "Origin not allowed." });
   }
 
