@@ -19,9 +19,9 @@
     .avatar img{width:100%;height:100%;object-fit:cover}
     h1{margin:0 0 6px;font-size:25px;overflow-wrap:anywhere}
     h1{position:relative;display:inline-block}
-    .uid-hover-badge{position:absolute;top:calc(100% + 7px);left:0;z-index:20;display:none;align-items:center;gap:5px;padding:5px 8px;border:1px solid rgba(148,174,211,.25);border-radius:8px;background:rgba(13,20,34,.97);box-shadow:0 8px 24px rgba(0,0,0,.35);color:#c8d6eb;font-size:10px;font-weight:800;letter-spacing:.025em;white-space:nowrap;pointer-events:none}
-    .uid-hover-icon{color:#8fcaff;font-size:10px}
-    h1:hover .uid-hover-badge{display:inline-flex}
+    .uid-hover-badge{position:absolute;left:0;bottom:calc(100% + 5px);z-index:20;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(125,181,255,.28);border-radius:999px;background:linear-gradient(135deg,rgba(24,43,69,.98),rgba(10,18,32,.98));box-shadow:0 5px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);color:#dceaff;font-size:10px;font-weight:800;letter-spacing:.04em;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,visibility .16s ease}
+    .uid-hover-icon{color:#83c5ff;font-size:11px}
+    h1:hover .uid-hover-badge{opacity:1;visibility:visible;transform:translateY(0)}
     .role{margin:0 0 8px;color:#91a5c2;font-size:12px}
     .admin{color:#ff596d}.mod{color:#5794ff}
     .body{padding:24px 28px 28px;display:grid;gap:18px}
