@@ -17,10 +17,10 @@
     }
     * { box-sizing:border-box; }
     body {
-      margin:0; min-height:100vh; font-family:"DM Sans",system-ui,sans-serif;
-      color:var(--text); background:
+      margin:0; height:100vh; height:100dvh; min-height:0; overflow:hidden;
+      font-family:"DM Sans",system-ui,sans-serif; color:var(--text); background:
         radial-gradient(ellipse at 12% 0%,rgba(65,139,218,.15),transparent 38%),var(--bg);
-      display:grid; grid-template-rows:72px 1fr;
+      display:grid; grid-template-rows:72px minmax(0,1fr);
     }
     .topbar {
       display:flex; align-items:center; justify-content:space-between; gap:16px;
@@ -44,18 +44,34 @@
     .shell {
       width:min(1440px,100%); margin:0 auto; padding:22px;
       display:grid; grid-template-columns:210px minmax(0,1fr) 245px; gap:18px;
-      min-height:0; width:100%;
+      min-height:0; height:100%; width:100%; overflow:hidden;
     }
     .panel {
       background:rgba(17,27,45,.88); border:1px solid var(--line);
-      border-radius:18px; min-height:0;
+      border-radius:18px; min-height:0; box-shadow:0 18px 60px rgba(0,0,0,.18);
     }
     .sidebar { padding:20px 14px; }
     .side-label { margin:0 10px 13px;color:#71829d;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase; }
     .nav-item { display:block;width:100%;margin:5px 0;text-align:left;background:transparent;color:var(--muted); }
     .nav-item.active { color:var(--text);background:rgba(112,197,255,.1);border-color:rgba(112,197,255,.2); }
     .side-note { margin:24px 10px 0;color:#71829d;font-size:12px;line-height:1.6; }
-    .chat-panel { display:flex;flex-direction:column;overflow:hidden; }
+    .chat-panel { display:flex;flex-direction:column;overflow:hidden;min-height:0; }
+    .center-view,.chat-view { min-height:0; }
+    .chat-heading { background:linear-gradient(110deg,rgba(112,197,255,.055),transparent); }
+    .chat-box { overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#344967 transparent; }
+    .message { width:100%; transition:background .16s; padding:2px 4px; border-radius:14px; }
+    .message:hover { background:rgba(255,255,255,.025); }
+    .bubble { flex:1; max-width:calc(100% - 47px); }
+    .message-actions { display:flex;justify-content:flex-end;margin-top:7px; }
+    .reply-button { padding:5px 9px;border-radius:8px;background:rgba(112,197,255,.08);border-color:rgba(112,197,255,.16);color:#9fcfff;font-size:10px; }
+    .reply-preview { display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:8px 10px;border-left:2px solid var(--accent);border-radius:0 8px 8px 0;background:rgba(112,197,255,.07);cursor:pointer; }
+    .reply-preview strong { display:block;color:#a8d7ff;font-size:10px;margin-bottom:2px; }
+    .reply-preview span { display:block;color:#aabbd2;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .reply-composer { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:9px 11px;border:1px solid rgba(112,197,255,.22);border-radius:10px;background:rgba(112,197,255,.07);color:#c8e6ff;font-size:11px; }
+    .reply-composer button { padding:4px 8px;font-size:11px; }
+    .chat-toast { position:fixed;right:24px;bottom:24px;z-index:50;max-width:min(360px,calc(100vw - 32px));padding:13px 16px;border:1px solid rgba(112,197,255,.32);border-radius:14px;background:rgba(17,27,45,.96);box-shadow:0 16px 50px #0008;color:var(--text);font-size:12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:.22s; }
+    .chat-toast.show { opacity:1;transform:translateY(0); }
+    .chat-toast strong { color:#9fd5ff; }
     .chat-heading { padding:19px 22px;border-bottom:1px solid var(--line); }
     .chat-heading h1 { margin:0;font-size:19px;letter-spacing:-.03em; }
     .chat-heading p { margin:5px 0 0;color:var(--muted);font-size:12px; }
@@ -229,13 +245,13 @@
       body { grid-template-rows:62px 1fr; }
       .topbar { padding:0 15px; }
       .top-actions span { display:none; }
-      .shell { display:flex;flex-direction:column;padding:12px;gap:12px; }
+      .shell { display:flex;flex-direction:column;padding:12px;gap:12px;height:calc(100dvh - 62px);overflow:hidden; }
       .sidebar { display:block;padding:10px 12px; }
       .sidebar .side-label,.sidebar .side-note { display:none; }
       .sidebar .nav-item { display:inline-block;width:auto;margin:0 4px;padding:9px 11px;font-size:12px; }
-      .chat-panel { min-height:62vh; }
-      .voice-view { min-height:62vh; }
-      .chat-box { padding:14px; }
+      .chat-panel { flex:1;min-height:0; }
+      .voice-view { min-height:0; }
+      .chat-box { padding:14px;min-height:0; }
       .right-panel { min-height:100px; }
       .composer { padding:10px; }
       .send { padding:12px; }
@@ -267,6 +283,7 @@
         <p class="empty" id="emptyState">Loading the conversation…</p>
       </div>
       <form class="composer" id="messageForm">
+        <div class="reply-composer" id="replyComposer" hidden><span id="replyComposerLabel">Replying to …</span><button type="button" id="cancelReplyBtn" aria-label="Cancel reply">✕</button></div>
         <div class="composer-row">
           <input type="text" id="msgInput" maxlength="1000" placeholder="Write a message…" autocomplete="off" aria-label="Message">
           <button class="send" id="sendBtn" type="submit">Send</button>
@@ -396,6 +413,7 @@
     </section>
   </div>
 
+  <div class="chat-toast" id="chatToast" role="status" aria-live="polite"></div>
   <script type="module">
     import { Room, RoomEvent, Track } from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/dist/livekit-client.esm.mjs";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -435,6 +453,8 @@
     let suppressInitialMentionSounds = true;
     let ready = false;
     let restricted = false;
+    let replyTarget = null;
+    let toastTimer = null;
     let moderationTimer = null;
     let profileEditing = false;
     let voiceRoom = null;
@@ -615,9 +635,51 @@
       oscillator.stop(now + 0.29);
     }
 
+    function showChatToast(sender, messageText) {
+      const toast = document.getElementById("chatToast");
+      toast.replaceChildren();
+      const strong = document.createElement("strong");
+      strong.textContent = sender + " replied to your message";
+      const detail = document.createElement("div");
+      detail.textContent = String(messageText || "").slice(0, 110);
+      detail.style.marginTop = "4px";
+      detail.style.color = "#aabbd2";
+      toast.append(strong, detail);
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 5200);
+    }
+
+    function setReplyTarget(message, key) {
+      replyTarget = {
+        messageId: key,
+        uid: String(message.uid || ""),
+        name: String(message.name || "Member").slice(0, 30),
+        text: String(message.text || "").slice(0, 180)
+      };
+      document.getElementById("replyComposerLabel").textContent = "Replying to " + replyTarget.name + ": " + replyTarget.text;
+      document.getElementById("replyComposer").hidden = false;
+      msgInput.placeholder = "Write a reply…";
+      msgInput.focus();
+    }
+
+    function clearReplyTarget() {
+      replyTarget = null;
+      document.getElementById("replyComposer").hidden = true;
+      msgInput.placeholder = "Write a message…";
+    }
+    document.getElementById("cancelReplyBtn").addEventListener("click", clearReplyTarget);
+
     function addMessage(message, key) {
+      const wasNearBottom = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 110;
       const empty = document.getElementById("emptyState");
       if (empty) empty.remove();
+
+      const isReplyPing = message.replyTo?.uid === uid && message.uid !== uid;
+      if (isReplyPing && !suppressInitialMentionSounds) {
+        playMentionSound();
+        showChatToast(String(message.name || "Someone"), message.text || "");
+      }
 
       const row = document.createElement("article");
       const isMentioned = Array.isArray(message.mentionUids) && uid && message.mentionUids.includes(uid);
@@ -662,12 +724,37 @@
       text.className = "message-text";
       text.textContent = String(message.text || "").slice(0, 1000);
       bubble.append(meta);
+      if (message.replyTo && typeof message.replyTo === "object") {
+        const quote = document.createElement("div");
+        quote.className = "reply-preview";
+        quote.title = "Jump to replied message";
+        const quoteText = document.createElement("div");
+        const quoteName = document.createElement("strong");
+        quoteName.textContent = "↪ " + String(message.replyTo.name || "Member").slice(0, 30);
+        const quoteBody = document.createElement("span");
+        quoteBody.textContent = String(message.replyTo.text || "Message").slice(0, 180);
+        quoteText.append(quoteName, quoteBody);
+        quote.append(quoteText);
+        quote.addEventListener("click", () => {
+          const original = chatBox.querySelector('[data-message-id="' + CSS.escape(String(message.replyTo.messageId || "")) + '"]');
+          if (original) { original.scrollIntoView({ behavior: "smooth", block: "center" }); original.classList.add("mentioned"); setTimeout(() => original.classList.remove("mentioned"), 1500); }
+        });
+        bubble.append(quote);
+      }
       if (text.textContent) bubble.append(text);
-
+      const actions = document.createElement("div");
+      actions.className = "message-actions";
+      const replyButton = document.createElement("button");
+      replyButton.type = "button";
+      replyButton.className = "reply-button";
+      replyButton.textContent = "↩ Reply";
+      replyButton.addEventListener("click", () => setReplyTarget(message, key));
+      actions.append(replyButton);
+      bubble.append(actions);
 
       row.append(avatar, bubble);
       chatBox.append(row);
-      chatBox.scrollTop = chatBox.scrollHeight;
+      if (wasNearBottom) chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     function showOnline(snapshot) {
@@ -1203,9 +1290,12 @@
         await push(ref(db, "messages"), {
           uid, name: username, mentionUids, photoURL: safeImageUrl(latestProfile.photoURL) || auth.currentUser?.photoURL || "",
           gradientStart: validHexColor(latestProfile.gradientStart, DEFAULT_GRADIENT_START), gradientEnd: validHexColor(latestProfile.gradientEnd, DEFAULT_GRADIENT_END),
-          text: text.slice(0, 1000), timestamp: serverTimestamp()
+          text: text.slice(0, 1000),
+          ...(replyTarget ? { replyTo: { messageId: replyTarget.messageId, uid: replyTarget.uid, name: replyTarget.name, text: replyTarget.text } } : {}),
+          timestamp: serverTimestamp()
         });
         msgInput.value = "";
+        clearReplyTarget();
         composerHint.textContent = "Message sent.";
       } catch (error) {
         composerHint.textContent = error.message || "Message could not be sent.";
